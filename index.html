@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- Lány | hra od tomoxdesign | https://github.com/tomoxdesign -->
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="author" content="tomoxdesign">
+<link rel="author" href="https://github.com/tomoxdesign">
+<title>Lány | tomoxdesign</title>
+<link rel="icon" type="image/png" href="assets/tomoxdesign.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="splash"><img src="assets/tomoxdesign.png" alt=""><span>Designed by</span><b>tomoxdesign</b></div>
+<div id="curtain" hidden aria-hidden="true"><b></b><span></span></div>
+
+<main id="onb" class="screen" hidden>
+  <div class="logo" aria-label="Lány"></div>
+  <section class="panel" id="stepLang"><h2>Vyber jazyk<br>Choose language</h2><div class="stack" id="langPick"></div></section>
+  <section class="panel" id="stepAge" hidden><h2 data-t="ageQ"></h2><div class="stack" id="agePick"></div><p class="small" data-t="ageWhy"></p></section>
+</main>
+
+<main id="home" class="screen" hidden>
+  <div class="bar"><span class="pill" id="starSum"></span><button class="btn round" id="gear" data-l="settings"></button></div>
+  <h1 class="logo" aria-label="Lány"></h1>
+  <div id="map"></div>
+  <button class="btn main big" id="go"></button>
+  <div class="duo">
+    <button class="btn two" id="daily"><b data-t="daily"></b><span id="dailyS"></span></button>
+    <button class="btn two" id="freeBtn"><b data-t="free"></b><span data-t="freeSub"></span></button>
+  </div>
+  <a class="credit" href="https://github.com/tomoxdesign" target="_blank" rel="noopener"><img src="assets/tomoxdesign.png" alt=""><span><span data-t="credit"></span><b>tomoxdesign</b></span></a>
+</main>
+
+<main id="game" class="screen" hidden>
+  <div class="bar"><button class="btn round" id="back" data-l="home"></button><div class="pill head"><b id="title"></b><span id="time"></span></div><button class="btn round" id="gear2" data-l="settings"></button></div>
+  <div id="stage"><div id="frame"><div id="board" tabindex="0" role="application"></div></div></div>
+  <div class="bottom">
+    <p id="msg" aria-live="polite"></p>
+    <div id="tools"><button class="btn" id="undo"></button><button class="btn" id="hint"></button><button class="btn" id="reset"></button></div>
+    <button class="btn" id="skip" data-t="skip"></button>
+    <div id="winbar"><div id="stars"></div><button class="btn main big" id="next"></button></div>
+  </div>
+</main>
+
+<dialog id="settings"><h2 data-t="settings"></h2>
+  <h3 data-t="language"></h3><div class="row" id="setLang"></div>
+  <h3 data-t="age"></h3><div class="row" id="setAge"></div>
+  <h3 data-t="sound"></h3><button class="btn" id="sound"></button>
+  <button class="btn" id="replay" data-t="tutorial"></button>
+  <button class="btn main" data-close data-t="close"></button>
+  <a class="credit" href="https://github.com/tomoxdesign" target="_blank" rel="noopener"><img src="assets/tomoxdesign.png" alt=""><span><span data-t="credit"></span><b>tomoxdesign</b></span></a>
+</dialog>
+<dialog id="result" aria-labelledby="resTitle">
+  <div id="resCrown"></div><p id="resLevel"></p><h2 id="resTitle"></h2>
+  <div id="resStars" role="img"></div>
+  <p id="resTime"></p><p id="resMsg"></p>
+  <button class="btn main big" id="resNext"></button>
+  <div class="duo"><button class="btn" id="resAgain" data-t="again"></button><button class="btn" id="resMap" data-t="toMap"></button></div>
+</dialog>
+<dialog id="sizesDlg"><h2 data-t="free"></h2><div class="row" id="sizes"></div><button class="btn main" data-close data-t="close"></button></dialog>
+
+<script src="i18n.js"></script><script src="art.js"></script><script src="engine.js"></script><script src="intro.js"></script><script src="game.js"></script>
+</body>
+</html>

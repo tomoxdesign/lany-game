@@ -1,0 +1,393 @@
+/* Lány – hra od tomoxdesign, https://github.com/tomoxdesign */
+'use strict';
+const $ = id => document.getElementById(id);
+const KEY = 'lany-v1';
+const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {} }, (() => {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+})());
+if (S.level) { S.levels.adult = S.level; delete S.level; } // postup z první verze
+if (!LANGS[S.lang]) S.lang = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+const pad = n => String(n).padStart(2, '0');
+const clock = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
+const dayKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const lang = () => S.lang || ((navigator.language || '').startsWith('cs') ? 'cs' : 'en');
+const t = (k, v = {}) => { let s = LANGS[lang()][k] ?? LANGS.en[k] ?? k; for (const x in v) s = s.replace('{' + x + '}', v[x]); return s; };
+const age = () => S.age || 'adult';
+const level = () => S.levels[age()] || 1;
+const starsOf = n => (S.stars[age()] || {})[n] || 0;
+const HINT_COST = 20; // sekund za nápovědu
+const goalOf = g => Math.round((g.rects.length * 3 + g.W * g.H * .5) / 5) * 5; // cílový čas na 3 body
+const rand = () => (Math.random() * 2 ** 32) >>> 0;
+
+let G = null, drag = null, cursor = null, pendingHint = -1, pid = null;
+
+/* ---------- zvuk ---------- */
+let ac;
+function tone(freq, at = 0, len = .14, vol = .1, slide = 1) {
+  if (!S.sound) return;
+  try {
+    ac = ac || new AudioContext(); ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + at;
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, s); o.frequency.exponentialRampToValueAtTime(freq * slide, s + len);
+    g.gain.setValueAtTime(vol, s); g.gain.exponentialRampToValueAtTime(.0001, s + len);
+    o.connect(g).connect(ac.destination); o.start(s); o.stop(s + len);
+  } catch {}
+}
+const pop = n => { tone(300 + n * 26, 0, .13, .14, 1.9); tone(600 + n * 52, .05, .1, .05, 1.4); };
+const nope = () => tone(190, 0, .16, .1, .7);
+
+/* ---------- texty a výběry ---------- */
+function button(cls, html, fn) {
+  const b = document.createElement('button'); b.className = 'btn ' + cls; b.innerHTML = html; b.onclick = fn; return b;
+}
+const AGES = ['kids', 'teen', 'adult'];
+function texts() {
+  document.documentElement.lang = lang();
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-label', t(e.dataset.l)));
+  $('board').setAttribute('aria-label', t('board'));
+  const lab = (id, ic) => { $(id).innerHTML = Art.icons[ic] + `<span>${t(id)}</span>`; };
+  lab('undo', 'undo'); lab('hint', 'bulb'); lab('reset', 'trash');
+  $('sound').textContent = t(S.sound ? 'on' : 'off'); $('sound').className = 'btn ' + (S.sound ? 'on' : '');
+  $('agePick').replaceChildren(...AGES.map(a =>
+    button('ageb', `${Art.ages[a]}<span><b>${t(a)}</b><small>${t(a + 'S')}</small></span>`, () => { setAge(a); tutorial(); })));
+  $('setAge').replaceChildren(...AGES.map(a => button(a === age() ? 'on' : '', t(a), () => { setAge(a); texts(); if (!G) home(); })));
+  $('setLang').replaceChildren(...Object.keys(LANGS).map(l => button(l === lang() ? 'on' : '', LANGS[l]._name, () => setLang(l))));
+  $('sizes').replaceChildren(...FREE[age()].map(([W, H, max]) => button('', W + '×' + H, () => { $('sizesDlg').close(); startFree({ W, H, max }); })));
+}
+function setAge(a) { // rozehraná hra se uloží; saves.path patří vždy jen aktuálnímu věku
+  if (a !== S.age && G && G.mode !== 'free') { persist(); G = null; }
+  S.age = a; save();
+}
+function setLang(l) {
+  S.lang = l; save(); texts();
+  if (G) { titles(); if (G.mode === 'tut') tutStep(); else if (G.won) winTexts(); else say(''); } else if (!$('home').hidden) home();
+}
+function show(id) { for (const s of ['onb', 'home', 'game']) $(s).hidden = s !== id; }
+
+/* ---------- domů a mapa ---------- */
+function streak() {
+  const d = new Date(); let n = 0;
+  if (!(dayKey(d) in S.days)) d.setDate(d.getDate() - 1);
+  while (dayKey(d) in S.days) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+const FREE = { kids: [[4, 4, 4], [5, 5, 6], [5, 6, 6], [6, 7, 8]], teen: [[5, 5, 6], [6, 7, 8], [7, 8, 10], [8, 10, 12]], adult: [[5, 5, 6], [6, 7, 9], [7, 9, 10], [8, 10, 12], [10, 13, 16], [12, 18, 28]] };
+const DAILY = { kids: [5, 6, 6], teen: [7, 8, 10], adult: [8, 10, 14] };
+const tag = a => a === 'adult' ? '' : a + '-';
+const pathSeed = (n, a = age()) => Engine.hash('lany-' + tag(a) + n);
+const starRow = n => [1, 2, 3].map(i => Art.icons.star.replace('<svg', '<svg' + (i > n ? ' class="off"' : ''))).join('');
+function home() {
+  hideResult();
+  if (G) { persist(); G = null; }
+  show('home');
+  const n = level(), sv = S.saves.path;
+  $('go').textContent = t(sv && sv.seed === pathSeed(n) && sv.placed.length ? 'resume' : 'play', { n });
+  const st = streak();
+  $('dailyS').textContent = dayKey(new Date()) in S.days ? t('dailyDone') : st ? t('streak', { n: st }) : t('dailyNew');
+  const marks = Object.values(S.stars[age()] || {}), sum = marks.reduce((a, b) => a + b, 0), crowns = marks.filter(m => m === 3).length;
+  $('starSum').innerHTML = `${Art.icons.star}<span>${sum}</span>${Art.icons.crown}<span>${crowns}</span>`;
+  $('starSum').setAttribute('role', 'img'); $('starSum').setAttribute('aria-label', t('totals', { n: sum, c: crowns }));
+  // cesta se vine po řadách tam a zpět; dopředu je vidět aspoň pět řad
+  const COLS = 4, last = (Math.ceil(n / COLS) + 5) * COLS, best = S.times[age()] || {};
+  $('map').replaceChildren(...Array.from({ length: last }, (_, i) => {
+    const l = i + 1, row = Math.floor(i / COLS), pos = i % COLS, back = row % 2, b = document.createElement('button');
+    const sp = Engine.levelSpec(l, age()), dims = sp.W + '×' + sp.H, time = best[l] !== undefined && age() !== 'kids' ? clock(best[l]) : '';
+    b.className = 'node ' + (l === n ? 'cur' : l < n ? 'done' : 'locked') + (l === last ? '' : pos === COLS - 1 ? ' down' : back ? ' left' : ' right');
+    b.style.gridArea = `${row + 1}/${back ? COLS - pos : pos + 1}`;
+    b.innerHTML = `<b>${l}</b><small>${time || dims}</small>` + (l < n ? `<i>${starRow(starsOf(l))}</i>` : '') + (l < n && starsOf(l) === 3 ? Art.icons.crown : '');
+    b.disabled = l > n; b.onclick = () => startPath(l);
+    b.setAttribute('aria-label', [t('level', { n: l }), dims, time, l < n ? starsOf(l) + '/3' : ''].filter(Boolean).join(', '));
+    return b;
+  }));
+  const cur = $('map').querySelector('.cur');
+  $('map').scrollTop = cur.offsetTop - ($('map').clientHeight - cur.offsetHeight) / 2;
+}
+const startPath = (n = level()) => start(n === level() ? 'path' : 'replay', Engine.levelSpec(n, age()), pathSeed(n), n);
+function startDaily() {
+  const day = dayKey(new Date()), [W, H, max] = DAILY[age()];
+  start('daily', { W, H, max }, Engine.hash('den-' + tag(age()) + day), day);
+}
+const startFree = spec => start('free', spec, rand());
+
+/* ---------- hra ---------- */
+function start(mode, spec, seed, ref, puzzle) {
+  hideResult(); if (G) persist();
+  const p = puzzle || Engine.generate(seed, spec.W, spec.H, spec.max), sv = S.saves[mode], old = sv && sv.seed === seed && !puzzle;
+  G = { mode, spec, seed, ref, ...p, placed: old ? sv.placed : [], sec: old ? sv.sec : 0, hints: old ? sv.hints : 0, history: [], won: false, step: 0, go: false };
+  drag = null; cursor = null; pendingHint = -1; pid = null;
+  show('game'); titles(); panel(); say('');
+  build(); $('board').focus({ preventScroll: true });
+  if (mode === 'tut') board.classList.add('enter'); else raiseCurtain();
+}
+function titles() {
+  $('title').textContent = { path: t('level', { n: G.ref }), replay: t('level', { n: G.ref }), daily: t('daily'), tut: t('tutTitle'), free: t('freeTitle', { s: G.W + '×' + G.H }) }[G.mode];
+  $('time').hidden = !timed(); showTime();
+}
+function showTime() { $('time').textContent = clock(G.sec) + ' / ' + clock(goalOf(G)); }
+const timed = () => age() !== 'kids' && G.mode !== 'tut';
+
+/* Opona na začátku levelu: vyjede, představí level, Start! a plocha se poskládá. */
+let curtainRun = null;
+function raiseCurtain() {
+  const c = $('curtain'), title = $('title').textContent;
+  if (curtainRun) curtainRun();
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  board.classList.add('pre'); c.hidden = false;
+  const b = c.children[0], s = c.children[1], timers = [];
+  b.textContent = title;
+  s.textContent = G.W + '×' + G.H + (timed() ? ', ' + t('goalWord', { t: clock(goalOf(G)) }) : '');
+  const end = () => {
+    timers.forEach(clearTimeout); c.getAnimations().forEach(a => a.cancel()); c.hidden = true; curtainRun = null;
+    if (board.classList.replace('pre', 'enter')) return;
+  };
+  const text = [{ transform: 'translateY(26px)', opacity: 0 }, { transform: 'none', opacity: 1 }];
+  c.animate([{ clipPath: 'inset(100% 0 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 300, easing: 'cubic-bezier(.7,0,.2,1)' });
+  b.animate(text, { duration: 280, delay: 170, easing: 'ease-out', fill: 'backwards' });
+  s.animate(text, { duration: 280, delay: 240, easing: 'ease-out', fill: 'backwards' });
+  timers.push(setTimeout(() => {
+    b.textContent = t('startWord'); s.textContent = '';
+    b.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 280, easing: 'ease-out' });
+    tone(523, 0, .12, .1); tone(784, .11, .22, .1);
+  }, 1000), setTimeout(() => {
+    board.classList.replace('pre', 'enter');
+    c.animate([{ clipPath: 'inset(0 0 0 0 round 0 0 0 0)' }, { clipPath: 'inset(0 0 100% 0 round 0 0 200px 0)' }], { duration: 380, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' });
+  }, 1480), setTimeout(end, 1850));
+  curtainRun = end;
+}
+function panel() {
+  $('tools').hidden = G.won || G.mode === 'tut'; $('skip').hidden = G.won || G.mode !== 'tut'; $('winbar').hidden = !G.won;
+}
+function persist() {
+  if (!G || G.won || G.mode === 'tut') return;
+  S.saves[G.mode] = { seed: G.seed, placed: G.placed, sec: G.sec, hints: G.hints }; save();
+}
+const say = s => { $('msg').textContent = s; };
+const area = (el, r) => { el.style.gridArea = `${r.y + 1}/${r.x + 1}/${r.y + r.h + 1}/${r.x + r.w + 1}`; return el; };
+const div = c => { const e = document.createElement('div'); e.className = c; return e; };
+const inside = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const cross = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+const idOf = r => [r.x, r.y, r.w, r.h].join();
+const fieldEl = r => [...board.querySelectorAll('.field')].find(e => e.dataset.id === idOf(r));
+function owner(r) { // index čísla, pokud obdélník odpovídá pravidlům, jinak -1
+  let f = -1;
+  for (let i = 0; i < G.rects.length; i++) if (inside(r, G.rects[i].cx, G.rects[i].cy)) { if (f >= 0) return -1; f = i; }
+  return f >= 0 && G.rects[f].n === r.w * r.h ? f : -1;
+}
+const board = $('board');
+let clueEls = [], cellEls = [], size = 40;
+function build() {
+  board.innerHTML = ''; board.className = ''; cellEls = []; clueEls = [];
+  for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
+    const c = area(div('cell'), { x, y, w: 1, h: 1 }); c.style.setProperty('--d', x + y); cellEls.push(c); board.append(c);
+  }
+  G.rects.forEach(r => { const c = area(div('clue'), { x: r.cx, y: r.cy, w: 1, h: 1 }); c.style.setProperty('--d', r.cx + r.cy + 4); c.textContent = r.n; clueEls.push(c); board.append(c); });
+  fit(); draw();
+}
+function fit() {
+  if (!G) return;
+  const s = $('stage').getBoundingClientRect();
+  size = Math.max(22, Math.floor(Math.min((s.width - 8) / G.W, (s.height - 12) / G.H, 84)));
+  board.style.gridTemplate = `repeat(${G.H},${size}px)/repeat(${G.W},${size}px)`;
+  board.style.setProperty('--c', size + 'px'); board.style.fontSize = Math.round(Math.max(size * .42, Math.min(17, size * .58))) + 'px';
+  if (G.mode === 'tut') hand();
+}
+function draw() {
+  const keep = new Set(G.placed.map(idOf));
+  board.querySelectorAll('.field').forEach(e => { if (!keep.has(e.dataset.id)) e.remove(); });
+  G.placed.forEach(r => {
+    if (fieldEl(r)) return;
+    const o = owner(r), e = area(div('field ' + (o < 0 ? 'bad' : 'ok')), r);
+    e.dataset.id = idOf(r); e.style.setProperty('--d', r.x + r.y); board.append(e);
+  });
+  clueEls.forEach((e, i) => e.classList.toggle('look', i === pendingHint));
+  cellEls.forEach((e, i) => e.classList.toggle('cur', !!cursor && i === cursor.y * G.W + cursor.x));
+  $('undo').disabled = !G.history.length; $('reset').disabled = !G.placed.length;
+  drawSel();
+}
+const dragRect = () => ({ x: Math.min(drag.ax, drag.bx), y: Math.min(drag.ay, drag.by), w: Math.abs(drag.ax - drag.bx) + 1, h: Math.abs(drag.ay - drag.by) + 1 });
+function drawSel() {
+  let e = $('sel');
+  if (!drag) { if (e) e.remove(); return; }
+  if (!e) { e = div(''); e.id = 'sel'; e.append(document.createElement('i')); board.append(e); }
+  const r = dragRect(); area(e, r); e.className = owner(r) >= 0 ? 'ok' : ''; e.firstChild.textContent = r.w * r.h;
+}
+function change(next) {
+  G.history.push(G.placed); G.placed = next; pendingHint = -1; say(''); draw(); persist(); checkWin();
+}
+function commit() {
+  const r = dragRect(), tap = r.w * r.h === 1; drag = null;
+  if (G.mode === 'tut') { tutTry(r); return; }
+  const hit = G.placed.find(p => inside(p, r.x, r.y));
+  if (tap) { if (hit) { change(G.placed.filter(p => p !== hit)); tone(420, 0, .12, .1, .5); } else drawSel(); return; }
+  if (G.placed.some(p => same(p, r))) { drawSel(); return; }
+  const ok = owner(r) >= 0;
+  change([...G.placed.filter(p => !cross(p, r)), r]);
+  if (ok) { pop(r.w * r.h); } else nope();
+}
+const covered = () => G.placed.every(r => owner(r) >= 0) && G.placed.reduce((s, r) => s + r.w * r.h, 0) === G.W * G.H;
+function celebrate() {
+  G.won = true; cursor = null; pendingHint = -1; draw(); board.className = 'won'; panel(); winTexts();
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, .1 + i * .11, .35, .12));
+}
+function checkWin() {
+  if (!covered()) return;
+  const goal = goalOf(G);
+  G.stars = !timed() ? (G.hints === 0 ? 3 : G.hints < 3 ? 2 : 1) : G.sec <= goal ? 3 : G.sec <= goal * 2 ? 2 : 1; G.praise = (Math.random() * 4) | 0;
+  delete S.saves[G.mode]; S.solved++;
+  if (G.mode === 'path' || G.mode === 'replay') {
+    const m = S.stars[age()] ||= {}; m[G.ref] = Math.max(m[G.ref] || 0, G.stars);
+    const b = S.times[age()] ||= {}; G.record = b[G.ref] !== undefined && G.sec < b[G.ref];
+    b[G.ref] = G.best = Math.min(b[G.ref] ?? Infinity, G.sec);
+    if (G.mode === 'path') S.levels[age()] = G.ref + 1;
+  }
+  if (G.mode === 'daily' && !(G.ref in S.days)) S.days[G.ref] = G.sec;
+  save(); celebrate(); showResult();
+}
+function winTexts() {
+  if (G.mode === 'tut') { $('stars').innerHTML = ''; say(t('tutEnd')); $('next').textContent = t('tutGo'); return; }
+  const kids = !timed(), next = t(G.mode === 'free' ? 'nextFree' : G.mode === 'daily' ? 'toMap' : 'next');
+  $('stars').innerHTML = ''; $('next').textContent = $('resNext').textContent = next;
+  $('resLevel').textContent = $('title').textContent;
+  $('resTitle').textContent = G.stars === 3 ? t('praise')[G.praise] : t('done' + G.stars);
+  $('resStars').innerHTML = starRow(G.stars); $('resCrown').innerHTML = G.stars === 3 ? Art.icons.crown : ''; $('resStars').setAttribute('aria-label', G.stars + '/3');
+  $('resTime').hidden = kids; $('resTime').textContent = clock(G.sec);
+  $('resMsg').textContent = [
+    kids ? '' : G.record ? t('record') : G.best < G.sec ? t('best', { t: clock(G.best) }) : '',
+    kids || G.stars === 3 ? '' : t('goal', { t: clock(goalOf(G) * (G.stars === 1 ? 2 : 1)), n: G.stars + 1 }),
+    G.hints ? t('hintsUsed', { n: G.hints }) + '.' : ''].filter(Boolean).join(' ');
+  $('resMap').hidden = G.mode === 'daily';
+}
+let resultTimer;
+function hideResult() { if (curtainRun) curtainRun(); clearTimeout(resultTimer); $('result').close(); }
+function showResult() { // až doběhne ztmavnutí plochy
+  resultTimer = setTimeout(() => {
+    if (!G || !G.won || document.querySelector('dialog[open]')) return;
+    $('result').showModal();
+    for (let i = 0; i < G.stars; i++) tone([523, 659, 880][i], .25 + i * .22, .3, .12);
+  }, (G.W + G.H) * 35 + 450);
+}
+function hint() {
+  if (!G || G.won || G.mode === 'tut') return;
+  const wrong = G.placed.find(p => !G.rects.some(r => same(r, p)));
+  if (wrong) {
+    const e = fieldEl(wrong); e.classList.remove('wrong'); void e.offsetWidth; e.classList.add('wrong');
+    say(t('wrong')); nope(); return;
+  }
+  if (pendingHint >= 0) {
+    const { x, y, w, h } = G.rects[pendingHint], r = { x, y, w, h }; G.hints++;
+    G.go = true;
+    if (timed()) { G.sec += HINT_COST; showTime(); }
+    change([...G.placed, r]); pop(w * h); return;
+  }
+  const known = {};
+  G.rects.forEach((r, i) => { if (G.placed.some(p => same(p, r))) known[i] = r; });
+  const step = Engine.solve(G.W, G.H, G.rects, known).order.find(o => !known[o.i]);
+  pendingHint = step.i; draw(); say(t(step.round ? 'hintLook' : 'hintOne') + (!timed() ? '' : ' ' + t('hintCost', { n: HINT_COST })));
+}
+function undo() {
+  if (!G || G.won || G.mode === 'tut' || !G.history.length) return;
+  G.placed = G.history.pop(); pendingHint = -1; say(''); draw(); persist();
+}
+
+/* ---------- tutoriál ---------- */
+const TUT = { W: 4, H: 3, rects: [
+  { x: 0, y: 0, w: 2, h: 2, cx: 0, cy: 0, n: 4, crop: 3 }, { x: 2, y: 0, w: 2, h: 1, cx: 3, cy: 0, n: 2, crop: 0 },
+  { x: 2, y: 1, w: 2, h: 2, cx: 2, cy: 2, n: 4, crop: 1 }, { x: 0, y: 2, w: 2, h: 1, cx: 1, cy: 2, n: 2, crop: 4 }] };
+function tutorial() { start('tut', TUT, 0, 0, TUT); tutStep(); }
+function tutStep() {
+  if (G.won) { winTexts(); return; }
+  pendingHint = G.step; say(t('tut' + (G.step + 1))); draw(); hand();
+}
+function hand() {
+  $('hand')?.remove();
+  if (G.won || G.step > 1) return;
+  const r = G.rects[G.step], e = div(''); e.id = 'hand'; e.innerHTML = Art.icons.hand; board.append(e);
+  const at = (x, y) => `translate(${(x + .5) * size - 22}px,${(y + .5) * size - 6}px)`, a = at(r.x, r.y), b = at(r.x + r.w - 1, r.y + r.h - 1);
+  e.style.transform = b;
+  e.animate([{ transform: a, opacity: 0 }, { transform: a, opacity: 1, offset: .15 }, { transform: b, opacity: 1, offset: .7 }, { transform: b, opacity: 0 }], { duration: 1900, iterations: Infinity, easing: 'ease-in-out' });
+}
+function tutTry(r) {
+  const goal = G.rects[G.step];
+  if (!same(r, goal)) { say(t('tutNo', { n: goal.n })); nope(); draw(); return; }
+  G.placed = [...G.placed, r]; G.step++; pop(r.w * r.h);
+  if (covered()) { S.tut = true; save(); $('hand')?.remove(); celebrate(); } else { tutStep(); }
+}
+function tutDone() { S.tut = true; save(); G = null; startPath(); }
+
+/* ---------- ovládání ---------- */
+function cellAt(e) {
+  const b = board.getBoundingClientRect(), lim = (v, m) => Math.max(0, Math.min(m - 1, Math.floor(v)));
+  return { x: lim((e.clientX - b.left) / b.width * G.W, G.W), y: lim((e.clientY - b.top) / b.height * G.H, G.H) };
+}
+board.addEventListener('pointerdown', e => {
+  if (!G || G.won || e.button || pid !== null) return;
+  pid = e.pointerId; board.setPointerCapture(pid); cursor = null;
+  G.go = true; board.classList.remove('enter');
+  const c = cellAt(e); drag = { ax: c.x, ay: c.y, bx: c.x, by: c.y }; draw();
+});
+board.addEventListener('pointermove', e => {
+  if (e.pointerId !== pid || !drag) return;
+  const c = cellAt(e);
+  if (c.x !== drag.bx || c.y !== drag.by) { drag.bx = c.x; drag.by = c.y; drawSel(); }
+});
+board.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; if (drag) commit(); } });
+board.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; drag = null; drawSel(); } });
+addEventListener('keydown', e => {
+  if (!G || G.won || document.querySelector('dialog[open]')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || document.activeElement !== board) return;
+  const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (m) {
+    e.preventDefault();
+    cursor = cursor ? { x: Math.max(0, Math.min(G.W - 1, cursor.x + m[0])), y: Math.max(0, Math.min(G.H - 1, cursor.y + m[1])) } : { x: 0, y: 0 };
+    if (drag) { drag.bx = cursor.x; drag.by = cursor.y; }
+    draw();
+  } else if (cursor && (e.key === ' ' || e.key === 'Enter')) {
+    e.preventDefault();
+    G.go = true;
+    if (drag) commit(); else { drag = { ax: cursor.x, ay: cursor.y, bx: cursor.x, by: cursor.y }; drawSel(); }
+  } else if (cursor && G.mode !== 'tut' && (e.key === 'Delete' || e.key === 'Backspace')) {
+    const hit = G.placed.find(p => inside(p, cursor.x, cursor.y));
+    if (hit) { drag = null; change(G.placed.filter(p => p !== hit)); }
+  } else if (e.key === 'Escape') { drag = null; drawSel(); }
+});
+
+$('go').onclick = () => startPath(); $('daily').onclick = startDaily; $('freeBtn').onclick = () => $('sizesDlg').showModal();
+$('gear').onclick = $('gear2').onclick = () => $('settings').showModal();
+$('settings').addEventListener('close', () => { if (!G && S.tut) home(); });
+document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
+$('sound').onclick = () => { S.sound = !S.sound; save(); texts(); pop(4); };
+$('replay').onclick = () => { if (G) persist(); G = null; tutorial(); $('settings').close(); };
+$('back').onclick = () => { S.tut = true; home(); save(); };
+$('undo').onclick = undo; $('hint').onclick = hint; $('skip').onclick = tutDone;
+$('reset').onclick = () => { if (G.placed.length) change([]); };
+$('resMap').onclick = home;
+$('resAgain').onclick = () => { if (G.mode === 'path' || G.mode === 'replay') startPath(G.ref);
+  else start(G.mode, G.spec, G.seed, G.ref);
+};
+$('curtain').onclick = () => { if (curtainRun) curtainRun(); };
+$('next').onclick = $('resNext').onclick = () => {
+  if (G.mode === 'tut') tutDone(); else if (G.mode === 'free') startFree(G.spec);
+  else if (G.mode === 'daily') home(); else startPath(G.ref + 1);
+};
+setInterval(() => {
+  if (!G || G.won || !G.go || !timed() || document.hidden || // čas běží až od prvního tahu
+    document.querySelector('dialog[open]')) return;
+  G.sec++; showTime(); if (G.sec % 5 === 0) persist();
+}, 1000);
+addEventListener('pagehide', persist);
+new ResizeObserver(fit).observe($('stage'));
+
+/* ---------- start ---------- */
+document.querySelectorAll('.logo').forEach(l => { l.innerHTML = '<i></i>lány'; });
+$('gear').innerHTML = $('gear2').innerHTML = Art.icons.gear; $('back').innerHTML = Art.icons.home;
+$('langPick').replaceChildren(...Object.keys(LANGS).map((l, i) => button('big', LANGS[l]._name, () => {
+  setLang(l); $('stepLang').hidden = true; $('stepAge').hidden = false;
+})));
+texts();
+if (!S.lang || !S.age) { show('onb'); if (S.lang) { $('stepLang').hidden = true; $('stepAge').hidden = false; } }
+else if (!S.tut) tutorial(); else home();
+playIntro($('splash'), { sound: S.sound, context: () => ac = ac || new AudioContext() });
