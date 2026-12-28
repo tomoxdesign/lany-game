@@ -149,7 +149,7 @@ h3{font-size:16px;font-weight:500;color:var(--dim);margin:16px 0 7px}
 #board .snake .e,#rulesArt .e{fill:var(--on);stroke:none}#board .snake.bad .e,#board #sel.snake .e{fill:var(--ink)}.tongue{fill:none;stroke:var(--bad);stroke-width:.07;stroke-linecap:round}
 #sel.snake i{right:auto;bottom:auto;transform:translate(-50%,calc(-100% - 12px))}
 .won .field.snake .o,.won .field.snake .i{animation:slither .5s ease-out both;animation-delay:calc(var(--d)*35ms)}.won .field.snake .e{fill:var(--paper)!important}@keyframes slither{to{stroke:var(--ink)}}
-#tracks,#roomTracks{grid-template-columns:repeat(4,auto)!important;gap:6px}#tracks .btn,#roomTracks .btn{white-space:nowrap;min-height:42px;padding:5px 4px;font-size:16px}#curtain{padding:0 18px}
+#tracks{grid-template-columns:repeat(4,auto)!important;gap:6px}#roomTracks{display:flex;flex-wrap:wrap;gap:6px}#roomTracks .btn{flex:1 0 auto;padding-inline:9px}#tracks .btn,#roomTracks .btn{white-space:nowrap;min-height:42px;padding:5px 4px;font-size:16px}#curtain{padding:0 18px}
 #rulesArt svg{display:block;width:100%;max-width:290px;margin:0 auto 16px;overflow:visible}#rulesArt .c{fill:var(--cell)}#rulesArt .f{fill:var(--amber)}#rulesArt text{font-size:.42px;font-weight:600;text-anchor:middle;fill:var(--on)}#rulesText{padding-left:20px;display:grid;gap:7px;margin-bottom:18px}
 .medal svg{display:block;width:52px}
 #installText{display:grid;gap:10px;padding-left:22px;margin:0 0 22px}#updText{color:var(--dim);margin-bottom:20px}#home #install,#home #update{flex:none;min-height:46px;font-size:16px}
@@ -175,3 +175,4 @@ h3{font-size:16px;font-weight:500;color:var(--dim);margin:16px 0 7px}
 }
 @media(max-height:700px){.logo{font-size:46px}#home{gap:9px}#home .logo{margin:-8px 0 0;font-size:40px}#onb{gap:22px}#game{gap:4px}#msg{min-height:26px;font-size:16px}.bottom{gap:6px}#stars{margin-bottom:9px}}
 @media(prefers-reduced-motion:reduce){#result,#resStars svg,#resCrown .crown,#party,#party *,.enter>*{animation:none!important}.field{animation-duration:1ms!important;animation-delay:0s!important}}
+@media(max-width:350px){#roomTracks{gap:4px}#roomTracks .btn{font-size:14px;padding-inline:4px}}

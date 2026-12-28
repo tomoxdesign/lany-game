@@ -1,6 +1,6 @@
 /* Lány – hra od tomoxdesign, https://github.com/tomoxdesign */
 'use strict';
-const VERSION = '1.7.0'; // číslo verze, ukazuje se na mapě a v nastavení
+const VERSION = '1.7.1'; // číslo verze, ukazuje se na mapě a v nastavení
 const $ = id => document.getElementById(id);
 const KEY = 'lany-v1';
 const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false, track: 'main', seen: {}, special: {} }, (() => {

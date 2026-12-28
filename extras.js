@@ -161,34 +161,38 @@ function party(list, done) {
 }
 
 /* ---------- síň slávy ---------- */
-let roomTab = 'cups', roomEye = null, roomTrack = 'main';
+let roomTab = 'cups', roomEye = null, roomTrack = 'all'; // all = poháry ze všech her dohromady
 function room(tab = roomTab, tr = roomTrack) {
   roomTrack = tr; $('roomTracks').hidden = tab !== 'cups';
-  $('roomTracks').replaceChildren(...TRACKS.map(k => { const b = button(k === tr ? 'on' : '', t('tracks')[k], () => room('cups', k)); b.setAttribute('aria-pressed', k === tr); return b; }));
+  $('roomTracks').replaceChildren(...['all', ...TRACKS].map(k => { const b = button(k === tr ? 'on' : '', k === 'all' ? t('allCups') : t('tracks')[k], () => room('cups', k)); b.setAttribute('aria-pressed', k === tr); return b; }));
   roomTab = tab; show('room');
   document.querySelectorAll('#tabs .btn').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', b.dataset.tab === tab); });
   const box = $('roomBody'); box.className = tab;
   if (tab === 'cups') {
     // na poličce jsou dvě dvojice: klasický pohár a vedle něj tentýž diamantový
-    const have = [cupCount(false, tr), cupCount(true, tr)], next = [doneCount(tr) % Cups.each, crownCount(tr) % Cups.each], shelves = Math.max(4, Math.floor(have[0] / 2) + 2);
+    const games = tr === 'all' ? TRACKS : [tr], info = Object.fromEntries(games.map(k => [k, { have: [cupCount(false, k), cupCount(true, k)], next: [doneCount(k) % Cups.each, crownCount(k) % Cups.each] }]));
+    const won = games.flatMap(k => Array.from({ length: info[k].have[0] }, (_, i) => [k, i])), have = [0, 1].map(d => games.reduce((s, k) => s + info[k].have[d], 0));
+    const day = ([k, i]) => cupStore(k).wonDays[i] || ''; if (tr === 'all') won.sort((a, b) => day(a) < day(b) ? -1 : day(a) > day(b) ? 1 : 0); // podle data, od nejstaršího
+    const pairs = [...won]; // za získanými jsou obrysy dalších
+    for (let i = 0; pairs.length < Math.max(8, won.length + (tr === 'all' ? 4 : 3)) || pairs.length % 2; i++) pairs.push([games[i % games.length], info[games[i % games.length]].have[0] + Math.floor(i / games.length)]);
     const fill = (shelf, r) => {
-      for (let k = r * 4; k < r * 4 + 4; k++) {
-        const i = k >> 1, d = k % 2, got = i < have[d], b = document.createElement('button'); b.className = 'slot';
+      for (const [tr, i] of pairs.slice(r * 2, r * 2 + 2)) for (const d of [0, 1]) {
+        const { have, next } = info[tr], got = i < have[d], name = roomTrack === 'all' ? t('tracks')[tr] + ': ' : '', b = document.createElement('button'); b.className = 'slot';
         b.innerHTML = Cups.svg(i, !!d, !got, tr) + (i === have[d] ? `<span>${next[d]}/${Cups.each}</span>` : '');
-        b.disabled = !got; b.setAttribute('aria-label', got ? cupName(i, tr) + (d ? ', ' + t('diaWord') : '') : i === have[d] ? t(d ? 'nextDia' : 'nextCup', { n: next[d], m: Cups.each }) : t('emptySlot'));
+        b.disabled = !got; b.setAttribute('aria-label', name + (got ? cupName(i, tr) + (d ? ', ' + t('diaWord') : '') : i === have[d] ? t(d ? 'nextDia' : 'nextCup', { n: next[d], m: Cups.each }) : t('emptySlot')));
         b.onclick = () => cupDetail(i, !!d, tr); shelf.append(b);
       }
     };
     // poháry se kreslí, až když je polička blízko výřezu
-    const list = Array.from({ length: shelves }, () => div('shelf')); box.replaceChildren(...list); fill(list[0], 0);
+    const list = Array.from({ length: pairs.length / 2 }, () => div('shelf')); box.replaceChildren(...list); fill(list[0], 0);
     const high = list[0].getBoundingClientRect().height; list.slice(1).forEach(e => { e.style.height = high + 'px'; });
     if (roomEye) roomEye.disconnect();
     roomEye = new IntersectionObserver(seen => seen.forEach(({ isIntersecting, target }) => { if (isIntersecting) { roomEye.unobserve(target); fill(target, list.indexOf(target)); } }), { root: box, rootMargin: '500px' });
     list.slice(1).forEach(e => roomEye.observe(e));
     const p = document.createElement('p'); p.className = 'small'; p.textContent = t('cupRule', { n: Cups.each }); box.prepend(p);
     if (have[0]) p.after(button('', Art.icons.share + `<span>${t('shareAll')}</span>`, () => {
-      const all = []; for (let i = 0; i < have[0]; i++) { all.push([i, false, false, tr]); if (i < have[1]) all.push([i, true, false, tr]); }
-      openShare({ cups: all.slice(-20), title: t('allShare') + (tr === 'main' ? '' : ': ' + t('tracks')[tr]), name: t('allFor', { n: have[0], d: have[1] }), line: '' });
+      const all = []; for (const [k, i] of won) { all.push([i, false, false, k]); if (i < info[k].have[1]) all.push([i, true, false, k]); }
+      openShare({ cups: all.slice(-20), title: t('allShare') + (tr === 'main' || tr === 'all' ? '' : ': ' + t('tracks')[tr]), name: t('allFor', { n: have[0], d: have[1] }), line: '' });
     }));
   } else if (tab === 'badges') {
     box.replaceChildren(...BADGES.map(([id, icon, goal, val, special, metal]) => {
@@ -202,7 +206,7 @@ function room(tab = roomTab, tr = roomTrack) {
     const rows = { sSolved: S.solved, sLevels: doneCount(), sCrowns: crownCount(), sTime: (h ? h + ' h ' : '') + m + ' min', sNoHint: st('nohint'), sHints: st('hints'), sDays: days, sStreak: streak(), sBest: Math.max(st('bestStreak'), streak()), sRun: st('bestCrown') };
     box.replaceChildren(...Object.entries(rows).map(([k, v]) => { const e = div('stat'); e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = v; e.lastChild.textContent = t(k); return e; }));
   }
-  const newest = tab === 'cups' ? Math.floor(cupCount(false, tr) / 2) : 0; // u velké sbírky rovnou k nejnovějším
+  const newest = tab === 'cups' ? Math.floor((tr === 'all' ? TRACKS : [tr]).reduce((s, k) => s + cupCount(false, k), 0) / 2) : 0; // u velké sbírky rovnou k nejnovějším
   box.scrollTop = newest > 3 ? box.querySelectorAll('.shelf')[newest].offsetTop - box.offsetTop - box.clientHeight / 2 : 0;
 }
 function cupDetail(i, dia, tr = 'main') {
