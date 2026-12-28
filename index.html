@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#ffffff">
 <meta name="author" content="tomoxdesign">
 <link rel="author" href="https://github.com/tomoxdesign">
+<script>try{var s=(JSON.parse(localStorage.getItem('lany-v1'))||{}).theme;document.documentElement.dataset.theme=s==='dark'||(s!=='light'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light'}catch(e){}</script>
 <title>Lány | tomoxdesign</title>
 <link rel="icon" type="image/png" href="assets/tomoxdesign.png">
 <link rel="stylesheet" href="style.css">
@@ -24,14 +25,14 @@
 
 <main id="home" class="screen" hidden>
   <div class="bar"><span class="pill" id="starSum"></span><button class="btn round" id="gear" data-l="settings"></button></div>
-  <h1 class="logo" aria-label="Lány"></h1>
+  <div class="top"><h1 class="logo" aria-label="Lány"></h1><button class="btn" id="cupBtn"></button></div>
   <div id="map"></div>
   <button class="btn main big" id="go"></button>
   <div class="duo">
     <button class="btn two" id="daily"><b data-t="daily"></b><span id="dailyS"></span></button>
     <button class="btn two" id="freeBtn"><b data-t="free"></b><span data-t="freeSub"></span></button>
   </div>
-  <a class="credit" href="https://github.com/tomoxdesign" target="_blank" rel="noopener"><img src="assets/tomoxdesign.png" alt=""><span><span data-t="credit"></span><b>tomoxdesign</b></span></a>
+  <div class="foot"><a class="credit" href="https://github.com/tomoxdesign" target="_blank" rel="noopener"><img src="assets/tomoxdesign.png" alt=""><span><span data-t="credit"></span><b>tomoxdesign</b></span></a><span class="version"></span></div>
 </main>
 
 <main id="game" class="screen" hidden>
@@ -45,23 +46,41 @@
   </div>
 </main>
 
+<main id="room" class="screen" hidden>
+  <div class="bar"><button class="btn round" id="roomBack" data-l="home"></button><div class="pill"><b data-t="room"></b></div><span class="round"></span></div>
+  <div class="row three" id="tabs"><button class="btn" data-tab="cups" data-t="tabCups"></button><button class="btn" data-tab="badges" data-t="tabBadges"></button><button class="btn" data-tab="stats" data-t="tabStats"></button></div>
+  <div id="roomBody"></div>
+</main>
+
 <dialog id="settings"><h2 data-t="settings"></h2>
   <h3 data-t="language"></h3><div class="row" id="setLang"></div>
   <h3 data-t="age"></h3><div class="row" id="setAge"></div>
-  <h3 data-t="sound"></h3><button class="btn" id="sound"></button>
+  <h3 data-t="gameWord"></h3><div class="row three"><button class="btn" id="sound"></button><button class="btn" id="vibro"></button><button class="btn" id="timer"></button></div>
+  <h3 data-t="look"></h3><div class="row three" id="setTheme"></div>
   <button class="btn" id="replay" data-t="tutorial"></button>
+  <h3 data-t="backTitle"></h3><div class="row"><button class="btn" id="backSave" data-t="backSave"></button><button class="btn" id="backLoad" data-t="backLoad"></button></div><input type="file" id="backFile" hidden>
+  <p id="backMsg" class="small" aria-live="polite"></p><button class="btn on" id="backUse" data-t="backUse" hidden></button>
+  <h3 data-t="code"></h3><form id="codeForm"><input id="code" class="field-in" data-l="code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn" data-t="codeOk"></button></form><p id="codeMsg" aria-live="polite"></p>
   <button class="btn main" data-close data-t="close"></button>
-  <a class="credit" href="https://github.com/tomoxdesign" target="_blank" rel="noopener"><img src="assets/tomoxdesign.png" alt=""><span><span data-t="credit"></span><b>tomoxdesign</b></span></a>
+  <div class="foot"><a class="credit" href="https://github.com/tomoxdesign" target="_blank" rel="noopener"><img src="assets/tomoxdesign.png" alt=""><span><span data-t="credit"></span><b>tomoxdesign</b></span></a><span class="version"></span></div>
 </dialog>
 <dialog id="result" aria-labelledby="resTitle">
   <div id="resCrown"></div><p id="resLevel"></p><h2 id="resTitle"></h2>
   <div id="resStars" role="img"></div>
-  <p id="resTime"></p><p id="resMsg"></p>
+  <p id="resTime"></p><div id="resNews"></div><p id="resMsg"></p>
   <button class="btn main big" id="resNext"></button>
   <div class="duo"><button class="btn" id="resAgain" data-t="again"></button><button class="btn" id="resMap" data-t="toMap"></button></div>
+  <button class="btn" id="resShare" data-t="share"></button>
 </dialog>
+<dialog id="party" aria-labelledby="partyTitle"><div id="partyArt"></div><p id="partyTitle"></p><h2 id="partyName"></h2><p id="partyText"></p><button class="btn main big" id="partyGo"></button></dialog>
+<dialog id="cal" aria-labelledby="calMonth"><div class="calh"><button class="btn round" id="calPrev" data-l="prevMonth">‹</button><h2 id="calMonth"></h2><button class="btn round" id="calNext" data-l="nextMonth">›</button></div><div id="calGrid"></div><p class="small" id="calInfo"></p><button class="btn on" id="calGo"></button><button class="btn main" data-close data-t="close"></button></dialog>
+<dialog id="cupDlg" aria-labelledby="cupTitle"><div id="cupArt"></div><h2 id="cupTitle"></h2><p id="cupText"></p><button class="btn on" id="cupShare" data-t="share"></button><button class="btn" id="cupSet" data-t="shareSet"></button><button class="btn main" data-close data-t="close"></button></dialog>
+<dialog id="shareDlg"><img id="shareImg" alt=""><button class="btn on" id="shareGo" data-t="share"></button><button class="btn" id="shareSave" data-t="saveImg"></button><button class="btn main" data-close data-t="close"></button></dialog>
 <dialog id="sizesDlg"><h2 data-t="free"></h2><div class="row" id="sizes"></div><button class="btn main" data-close data-t="close"></button></dialog>
 
-<script src="i18n.js"></script><script src="art.js"></script><script src="engine.js"></script><script src="intro.js"></script><script src="game.js"></script>
+<button id="fab" hidden aria-label="Admin"></button>
+<dialog id="admin" aria-labelledby="adminTitle"><div class="ahead"><h2 id="adminTitle">Admin</h2><button class="btn" data-close data-t="close"></button></div><div id="adminBody"></div></dialog>
+
+<script src="i18n.js"></script><script src="art.js"></script><script src="cups.js"></script><script src="engine.js"></script><script src="intro.js"></script><script src="extras.js"></script><script src="game.js"></script><script src="admin.js"></script>
 </body>
 </html>

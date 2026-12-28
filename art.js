@@ -12,6 +12,13 @@
       gear: I('<path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.600"/><circle cx="9" cy="17" r="2.600"/>'),
       lock: I('<rect x="6" y="11" width="12" height="8" rx="1.500"/><path d="M8.500 11V8.500a3.500 3.500 0 017 0V11"/>'),
       crown: '<svg class="crown" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 7l5 4L12 4l4.500 7 5-4-1.700 9H4.200zM4.200 18h15.600v2.500H4.200z" fill="currentColor" stroke="currentColor" stroke-width="1.200" stroke-linejoin="round"/></svg>',
+      cup: I('<path d="M7 4h10v6a5 5 0 01-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 15v4M8 20h8"/>'),
+      share: I('<circle cx="6" cy="12" r="2.500"/><circle cx="17" cy="6" r="2.500"/><circle cx="17" cy="18" r="2.500"/><path d="M8.300 10.800l6.400-3.600M8.300 13.200l6.400 3.600"/>'),
+      cal: I('<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>'),
+      flag: I('<path d="M6 21V4h12l-3 4.500L18 13H6"/>').replace('<svg', '<svg class="flag"'),
+      bolt: I('<path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/>'),
+      grid: I('<path d="M4 4h16v16H4zM4 11h9M13 4v16M13 14h7"/>'),
+      medal: I('<circle cx="12" cy="15" r="5.500"/><path d="M9 10L6 3h4l2 5 2-5h4l-3 7"/>'),
     star: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v7a9 9 0 01-9 9H4z" fill="currentColor"/></svg>',
       hand: '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 36V10a4 4 0 018 0v16l17 4c5 1 7 4 6 9l-3 13c-1 5-4 7-8 7H28c-4 0-6-1-8-4L8 43c-3-5 5-11 10-7z" fill="#fff" stroke="#17142f" stroke-width="2.500" stroke-linejoin="round"/></svg>'
     }

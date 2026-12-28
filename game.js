@@ -1,22 +1,44 @@
 /* Lány – hra od tomoxdesign, https://github.com/tomoxdesign */
 'use strict';
+const VERSION = '1.5.0'; // číslo verze, ukazuje se na mapě a v nastavení
 const $ = id => document.getElementById(id);
 const KEY = 'lany-v1';
-const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {} }, (() => {
+const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false }, (() => {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 })());
 if (S.level) { S.levels.adult = S.level; delete S.level; } // postup z první verze
 if (!LANGS[S.lang]) S.lang = null;
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+/* Rozehraná pole mají vlastní malý záznam, aby se při každém tahu nezapisoval celý postup. */
+const PLAY = KEY + '-hra', MAX_LEVEL = 9999;
+try { const p = JSON.parse(localStorage.getItem(PLAY)); if (p && typeof p === 'object') S.saves = p; } catch {}
+const savePlay = () => { try { localStorage.setItem(PLAY, JSON.stringify(S.saves)); } catch {} };
+const save = () => { savePlay(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, saves: {} })); } catch {} };
 const pad = n => String(n).padStart(2, '0');
 const clock = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
 const dayKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const lang = () => S.lang || ((navigator.language || '').startsWith('cs') ? 'cs' : 'en');
-const t = (k, v = {}) => { let s = LANGS[lang()][k] ?? LANGS.en[k] ?? k; for (const x in v) s = s.replace('{' + x + '}', v[x]); return s; };
+const t = (k, v = {}) => { let s = LANGS[lang()][k] ?? LANGS.en[k] ?? k; for (const x in v) s = s.replaceAll('{' + x + '}', v[x]); return s; };
 const age = () => S.age || 'adult';
 const level = () => S.levels[age()] || 1;
 const starsOf = n => (S.stars[age()] || {})[n] || 0;
 const HINT_COST = 20; // sekund za nápovědu
+const fillsLeft = () => Math.max(0, Math.max(1, Math.min(3, Math.floor(G.rects.length / 6))) - G.hints); // kolik polí ještě nápověda doplní (1 až 3 na level)
+/* Zásoba nápověd: přibývá časem (jen do TIP_MAX) a za každý třetí nový level (bez omezení). */
+const TIP_START = 3, TIP_MAX = 5, TIP_EVERY = 3600e3, TIP_LEVELS = 3;
+if (!S.tipAt) { S.tips = TIP_START; S.tipAt = Date.now(); save(); }
+function refill() {
+  const now = Date.now();
+  if (S.tips >= TIP_MAX || now < S.tipAt) { S.tipAt = now; return; }
+  const k = Math.floor((now - S.tipAt) / TIP_EVERY);
+  if (k) { S.tips = Math.min(TIP_MAX, S.tips + k); S.tipAt += k * TIP_EVERY; save(); }
+}
+const tipWait = () => Math.max(1, Math.ceil((S.tipAt + TIP_EVERY - Date.now()) / 60e3)); // minut do další
+const usable = () => S.tipFree ? Infinity : Math.min(S.tips, fillsLeft());
+function showTips() {
+  refill();
+  if (G) $('hint').lastChild.textContent = t('hint') + ' (' + (S.tipFree ? '∞' : usable()) + ')';
+  const e = $('tipSum'); if (e) e.textContent = S.tips;
+}
 const goalOf = g => Math.round((g.rects.length * 3 + g.W * g.H * .5) / 5) * 5; // cílový čas na 3 body
 const rand = () => (Math.random() * 2 ** 32) >>> 0;
 
@@ -35,7 +57,7 @@ function tone(freq, at = 0, len = .14, vol = .1, slide = 1) {
   } catch {}
 }
 const pop = n => { tone(300 + n * 26, 0, .13, .14, 1.9); tone(600 + n * 52, .05, .1, .05, 1.4); };
-const nope = () => tone(190, 0, .16, .1, .7);
+const nope = () => { tone(190, 0, .16, .1, .7); buzz([25, 40, 25]); };
 
 /* ---------- texty a výběry ---------- */
 function button(cls, html, fn) {
@@ -45,13 +67,14 @@ const AGES = ['kids', 'teen', 'adult'];
 function texts() {
   document.documentElement.lang = lang();
   document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t); });
+  document.querySelectorAll('.version').forEach(e => { e.textContent = t('version', { v: VERSION }); });
   document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-label', t(e.dataset.l)));
   $('board').setAttribute('aria-label', t('board'));
   const lab = (id, ic) => { $(id).innerHTML = Art.icons[ic] + `<span>${t(id)}</span>`; };
   lab('undo', 'undo'); lab('hint', 'bulb'); lab('reset', 'trash');
-  $('sound').textContent = t(S.sound ? 'on' : 'off'); $('sound').className = 'btn ' + (S.sound ? 'on' : '');
+  extraTexts();
   $('agePick').replaceChildren(...AGES.map(a =>
-    button('ageb', `${Art.ages[a]}<span><b>${t(a)}</b><small>${t(a + 'S')}</small></span>`, () => { setAge(a); tutorial(); })));
+    button('ageb', `${Art.ages[a]}<span><b>${t(a)}</b><small>${t(a + 'S')}</small></span>`, () => { setAge(a); texts(); tutorial(); })));
   $('setAge').replaceChildren(...AGES.map(a => button(a === age() ? 'on' : '', t(a), () => { setAge(a); texts(); if (!G) home(); })));
   $('setLang').replaceChildren(...Object.keys(LANGS).map(l => button(l === lang() ? 'on' : '', LANGS[l]._name, () => setLang(l))));
   $('sizes').replaceChildren(...FREE[age()].map(([W, H, max]) => button('', W + '×' + H, () => { $('sizesDlg').close(); startFree({ W, H, max }); })));
@@ -62,9 +85,9 @@ function setAge(a) { // rozehraná hra se uloží; saves.path patří vždy jen 
 }
 function setLang(l) {
   S.lang = l; save(); texts();
-  if (G) { titles(); if (G.mode === 'tut') tutStep(); else if (G.won) winTexts(); else say(''); } else if (!$('home').hidden) home();
+  if (G) { draw(); titles(); if (G.mode === 'tut') tutStep(); else if (G.won) winTexts(); else say(''); } else if (!$('home').hidden) home();
 }
-function show(id) { for (const s of ['onb', 'home', 'game']) $(s).hidden = s !== id; }
+function show(id) { for (const s of ['onb', 'home', 'game', 'room']) $(s).hidden = s !== id; }
 
 /* ---------- domů a mapa ---------- */
 function streak() {
@@ -76,37 +99,65 @@ function streak() {
 const FREE = { kids: [[4, 4, 4], [5, 5, 6], [5, 6, 6], [6, 7, 8]], teen: [[5, 5, 6], [6, 7, 8], [7, 8, 10], [8, 10, 12]], adult: [[5, 5, 6], [6, 7, 9], [7, 9, 10], [8, 10, 12], [10, 13, 16], [12, 18, 28]] };
 const DAILY = { kids: [5, 6, 6], teen: [7, 8, 10], adult: [8, 10, 14] };
 const tag = a => a === 'adult' ? '' : a + '-';
-const pathSeed = (n, a = age()) => Engine.hash('lany-' + tag(a) + n);
+const pathSeed = (n, a = age()) => Engine.hash('lany-' + (isBoss(n) ? 'velke-' : '') + tag(a) + n);
 const starRow = n => [1, 2, 3].map(i => Art.icons.star.replace('<svg', '<svg' + (i > n ? ' class="off"' : ''))).join('');
+const narrow = matchMedia('(max-width:480px)'); // na mobilu je mapa drobnější
+narrow.addEventListener('change', () => { if (!$('home').hidden) home(); });
+/* Mapa: kapitola = nadpis, 24 levelů po řadách tam a zpět a přes celou šířku velké pole.
+   V dokumentu jsou jen kapitoly kolem výřezu, ostatní se dokreslují při posouvání. */
+let view = null;
+function drawMap(n) {
+  const map = $('map'), css = getComputedStyle(map), step = parseFloat(css.getPropertyValue('--r')) + parseFloat(css.getPropertyValue('--g'));
+  const cols = narrow.matches ? 3 : 4, tall = (1 + Math.ceil(CH / cols)) * step, count = Math.min(chapterOf(MAX_LEVEL), chapterOf(n) + 1), box = div('');
+  box.style.height = count * tall + 'px'; map.replaceChildren(box);
+  view = { n, cols, tall, count, box, shown: new Map(), best: S.times[age()] || {}, stars: S.stars[age()] || {} };
+  const i = (Math.min(n, MAX_LEVEL) - 1) % CH, row = 1 + (i === CH - 1 ? Math.ceil(CH / cols) - 1 : Math.floor(i / cols));
+  map.scrollTop = (chapterOf(Math.min(n, MAX_LEVEL)) - 1) * tall + (row + .5) * step - map.clientHeight / 2;
+  paintMap();
+}
+function paintMap() {
+  if (!view || $('home').hidden) return;
+  const { tall, count, box, shown } = view, top = $('map').scrollTop, high = $('map').clientHeight, extra = 400;
+  const from = Math.max(1, Math.floor((top - extra) / tall) + 1), to = Math.min(count, Math.floor((top + high + extra) / tall) + 1);
+  for (const [c, e] of shown) if (c < from || c > to) { e.remove(); shown.delete(c); }
+  for (let c = from; c <= to; c++) if (!shown.has(c)) { const e = chapterEl(c); shown.set(c, e); box.append(e); }
+}
+function chapterEl(c) {
+  const { n, cols, tall, best, stars } = view, wrap = div('chap'), head = div('chead'), base = (c - 1) * CH; let got = 0;
+  wrap.style.cssText = `--amber:${chapterColor(c)};top:${(c - 1) * tall}px`; head.style.gridArea = '1/1/auto/-1'; wrap.append(head);
+  for (let i = 0; i < CH && base + i < MAX_LEVEL; i++) {
+    const l = base + i + 1, boss = i === CH - 1, row = Math.floor(i / cols), pos = i % cols, back = row % 2, b = document.createElement('button');
+    if (stars[l] === 3) got++;
+    const sp = specOf(l), dims = sp.W + '×' + sp.H, time = best[l] !== undefined && age() !== 'kids' && l < n ? clock(best[l]) : '';
+    b.className = 'node ' + (l === n ? 'cur' : l < n ? 'done' : 'locked') + (boss ? ' boss' : l === MAX_LEVEL ? '' : pos === cols - 1 ? ' down' : back ? ' left' : ' right');
+    b.style.gridArea = `${2 + row}/${boss ? '1/auto/-1' : back ? cols - pos : pos + 1}`;
+    b.innerHTML = `<b>${l}</b><small>${boss ? t('bossWord') + ', ' : ''}${time || dims}</small>` + (l < n ? `<i>${starRow(starsOf(l))}</i>` : '') + (l < n && starsOf(l) === 3 ? Art.icons.crown : boss ? Art.icons.flag : '');
+    b.disabled = l > n; b.onclick = () => startPath(l);
+    b.setAttribute('aria-label', [levelTitle(l), dims, time, l < n ? starsOf(l) + '/3' : ''].filter(Boolean).join(', '));
+    wrap.append(b);
+  }
+  head.innerHTML = `<i></i><b>${c}. ${chapterName(c)}</b><span>${Art.icons.crown}${got}/${Math.min(CH, MAX_LEVEL - base)}</span>`;
+  return wrap;
+}
 function home() {
   hideResult();
   if (G) { persist(); G = null; }
   show('home');
   const n = level(), sv = S.saves.path;
-  $('go').textContent = t(sv && sv.seed === pathSeed(n) && sv.placed.length ? 'resume' : 'play', { n });
+  $('go').textContent = n > MAX_LEVEL ? t('allDone', { n: MAX_LEVEL }) : t(sv && sv.seed === pathSeed(n) && sv.placed.length ? 'resume' : 'play', { n });
   const st = streak();
   $('dailyS').textContent = dayKey(new Date()) in S.days ? t('dailyDone') : st ? t('streak', { n: st }) : t('dailyNew');
   const marks = Object.values(S.stars[age()] || {}), sum = marks.reduce((a, b) => a + b, 0), crowns = marks.filter(m => m === 3).length;
-  $('starSum').innerHTML = `${Art.icons.star}<span>${sum}</span>${Art.icons.crown}<span>${crowns}</span>`;
-  $('starSum').setAttribute('role', 'img'); $('starSum').setAttribute('aria-label', t('totals', { n: sum, c: crowns }));
-  // cesta se vine po řadách tam a zpět; dopředu je vidět aspoň pět řad
-  const COLS = 4, last = (Math.ceil(n / COLS) + 5) * COLS, best = S.times[age()] || {};
-  $('map').replaceChildren(...Array.from({ length: last }, (_, i) => {
-    const l = i + 1, row = Math.floor(i / COLS), pos = i % COLS, back = row % 2, b = document.createElement('button');
-    const sp = Engine.levelSpec(l, age()), dims = sp.W + '×' + sp.H, time = best[l] !== undefined && age() !== 'kids' ? clock(best[l]) : '';
-    b.className = 'node ' + (l === n ? 'cur' : l < n ? 'done' : 'locked') + (l === last ? '' : pos === COLS - 1 ? ' down' : back ? ' left' : ' right');
-    b.style.gridArea = `${row + 1}/${back ? COLS - pos : pos + 1}`;
-    b.innerHTML = `<b>${l}</b><small>${time || dims}</small>` + (l < n ? `<i>${starRow(starsOf(l))}</i>` : '') + (l < n && starsOf(l) === 3 ? Art.icons.crown : '');
-    b.disabled = l > n; b.onclick = () => startPath(l);
-    b.setAttribute('aria-label', [t('level', { n: l }), dims, time, l < n ? starsOf(l) + '/3' : ''].filter(Boolean).join(', '));
-    return b;
-  }));
-  const cur = $('map').querySelector('.cur');
-  $('map').scrollTop = cur.offsetTop - ($('map').clientHeight - cur.offsetHeight) / 2;
+  $('starSum').innerHTML = `${Art.icons.star}<span>${sum}</span>${Art.icons.crown}<span>${crowns}</span>${Art.icons.bulb.replace('<svg', '<svg class="tip"')}<span id="tipSum"></span>`; showTips();
+  $('starSum').setAttribute('role', 'img'); $('starSum').setAttribute('aria-label', t('totals', { n: sum, c: crowns, h: S.tips }));
+  drawMap(n);
+  const cups = cupCount() + cupCount(true); tint();
+  $('cupBtn').innerHTML = `${Art.icons.cup}<span><b>${cups}</b><i class="prog"><i style="width:${doneCount() % Cups.each / Cups.each * 100}%"></i></i></span>`;
+  $('cupBtn').setAttribute('aria-label', t('room') + ': ' + cups);
 }
-const startPath = (n = level()) => start(n === level() ? 'path' : 'replay', Engine.levelSpec(n, age()), pathSeed(n), n);
-function startDaily() {
-  const day = dayKey(new Date()), [W, H, max] = DAILY[age()];
+const startPath = (n = level()) => n > MAX_LEVEL ? home() : start(n === level() ? 'path' : 'replay', specOf(n), pathSeed(n), n);
+function startDaily(day = dayKey(new Date())) {
+  const [W, H, max] = DAILY[age()];
   start('daily', { W, H, max }, Engine.hash('den-' + tag(age()) + day), day);
 }
 const startFree = spec => start('free', spec, rand());
@@ -114,19 +165,19 @@ const startFree = spec => start('free', spec, rand());
 /* ---------- hra ---------- */
 function start(mode, spec, seed, ref, puzzle) {
   hideResult(); if (G) persist();
-  const p = puzzle || Engine.generate(seed, spec.W, spec.H, spec.max), sv = S.saves[mode], old = sv && sv.seed === seed && !puzzle;
-  G = { mode, spec, seed, ref, ...p, placed: old ? sv.placed : [], sec: old ? sv.sec : 0, hints: old ? sv.hints : 0, history: [], won: false, step: 0, go: false };
+  const p = puzzle || Engine.generate(seed, spec.W, spec.H, spec.max), slot = mode === 'daily' && ref !== dayKey(new Date()) ? 'late' : mode, sv = S.saves[slot], old = sv && sv.seed === seed && !puzzle;
+  G = { mode, slot, calm: S.calm || !!(old && sv.calm), spec, seed, ref, ...p, placed: old ? sv.placed : [], sec: old ? sv.sec : 0, hints: old ? sv.hints : 0, history: [], won: false, step: 0, go: false };
   drag = null; cursor = null; pendingHint = -1; pid = null;
-  show('game'); titles(); panel(); say('');
+  tint(mode === 'path' || mode === 'replay' ? chapterColor(chapterOf(ref)) : ''); show('game'); titles(); panel(); say('');
   build(); $('board').focus({ preventScroll: true });
   if (mode === 'tut') board.classList.add('enter'); else raiseCurtain();
 }
 function titles() {
-  $('title').textContent = { path: t('level', { n: G.ref }), replay: t('level', { n: G.ref }), daily: t('daily'), tut: t('tutTitle'), free: t('freeTitle', { s: G.W + '×' + G.H }) }[G.mode];
+  $('title').textContent = { path: levelTitle(G.ref), replay: levelTitle(G.ref), daily: G.mode === 'daily' && dailyTitle(G.ref), tut: t('tutTitle'), free: t('freeTitle', { s: G.W + '×' + G.H }) }[G.mode];
   $('time').hidden = !timed(); showTime();
 }
 function showTime() { $('time').textContent = clock(G.sec) + ' / ' + clock(goalOf(G)); }
-const timed = () => age() !== 'kids' && G.mode !== 'tut';
+const timed = () => age() !== 'kids' && G.mode !== 'tut' && !G.calm;
 
 /* Opona na začátku levelu: vyjede, představí level, Start! a plocha se poskládá. */
 let curtainRun = null;
@@ -161,7 +212,7 @@ function panel() {
 }
 function persist() {
   if (!G || G.won || G.mode === 'tut') return;
-  S.saves[G.mode] = { seed: G.seed, placed: G.placed, sec: G.sec, hints: G.hints }; save();
+  S.saves[G.slot] = { calm: G.calm, seed: G.seed, placed: G.placed, sec: G.sec, hints: G.hints }; savePlay();
 }
 const say = s => { $('msg').textContent = s; };
 const area = (el, r) => { el.style.gridArea = `${r.y + 1}/${r.x + 1}/${r.y + r.h + 1}/${r.x + r.w + 1}`; return el; };
@@ -202,8 +253,9 @@ function draw() {
     const o = owner(r), e = area(div('field ' + (o < 0 ? 'bad' : 'ok')), r);
     e.dataset.id = idOf(r); e.style.setProperty('--d', r.x + r.y); board.append(e);
   });
-  clueEls.forEach((e, i) => e.classList.toggle('look', i === pendingHint));
+  clueEls.forEach((e, i) => { e.classList.toggle('look', i === pendingHint); e.classList.toggle('on', G.placed.some(r => owner(r) === i)); });
   cellEls.forEach((e, i) => e.classList.toggle('cur', !!cursor && i === cursor.y * G.W + cursor.x));
+  showTips();
   $('undo').disabled = !G.history.length; $('reset').disabled = !G.placed.length;
   drawSel();
 }
@@ -225,26 +277,28 @@ function commit() {
   if (G.placed.some(p => same(p, r))) { drawSel(); return; }
   const ok = owner(r) >= 0;
   change([...G.placed.filter(p => !cross(p, r)), r]);
-  if (ok) { pop(r.w * r.h); } else nope();
+  if (ok) { pop(r.w * r.h); if (!G.won) buzz(18); } else nope();
 }
 const covered = () => G.placed.every(r => owner(r) >= 0) && G.placed.reduce((s, r) => s + r.w * r.h, 0) === G.W * G.H;
 function celebrate() {
   G.won = true; cursor = null; pendingHint = -1; draw(); board.className = 'won'; panel(); winTexts();
-  [523, 659, 784, 1047].forEach((f, i) => tone(f, .1 + i * .11, .35, .12));
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, .1 + i * .11, .35, .12)); buzz([35, 60, 35, 60, 110]);
 }
 function checkWin() {
   if (!covered()) return;
   const goal = goalOf(G);
   G.stars = !timed() ? (G.hints === 0 ? 3 : G.hints < 3 ? 2 : 1) : G.sec <= goal ? 3 : G.sec <= goal * 2 ? 2 : 1; G.praise = (Math.random() * 4) | 0;
-  delete S.saves[G.mode]; S.solved++;
+  delete S.saves[G.slot]; S.solved++; G.gift = 0;
   if (G.mode === 'path' || G.mode === 'replay') {
     const m = S.stars[age()] ||= {}; m[G.ref] = Math.max(m[G.ref] || 0, G.stars);
-    const b = S.times[age()] ||= {}; G.record = b[G.ref] !== undefined && G.sec < b[G.ref];
-    b[G.ref] = G.best = Math.min(b[G.ref] ?? Infinity, G.sec);
-    if (G.mode === 'path') S.levels[age()] = G.ref + 1;
+    if (timed()) {
+      const b = S.times[age()] ||= {}; G.record = b[G.ref] !== undefined && G.sec < b[G.ref];
+      b[G.ref] = G.best = Math.min(b[G.ref] ?? Infinity, G.sec);
+    }
+    if (G.mode === 'path') { S.levels[age()] = G.ref + 1; G.gift = isBoss(G.ref) ? BOSS_TIPS : G.ref % TIP_LEVELS ? 0 : 1; if (G.gift) { refill(); S.tips += G.gift; } }
   }
-  if (G.mode === 'daily' && !(G.ref in S.days)) S.days[G.ref] = G.sec;
-  save(); celebrate(); showResult();
+  if (G.mode === 'daily' && !(G.ref in S.days)) { if (G.slot === 'daily') S.days[G.ref] = G.sec; else S.late[G.ref] ??= G.sec; }
+  recordWin(); save(); celebrate(); showResult();
 }
 function winTexts() {
   if (G.mode === 'tut') { $('stars').innerHTML = ''; say(t('tutEnd')); $('next').textContent = t('tutGo'); return; }
@@ -258,6 +312,7 @@ function winTexts() {
     kids ? '' : G.record ? t('record') : G.best < G.sec ? t('best', { t: clock(G.best) }) : '',
     kids || G.stars === 3 ? '' : t('goal', { t: clock(goalOf(G) * (G.stars === 1 ? 2 : 1)), n: G.stars + 1 }),
     G.hints ? t('hintsUsed', { n: G.hints }) + '.' : ''].filter(Boolean).join(' ');
+  $('resNews').innerHTML = (G.news || []).map(([ic, s]) => `<p>${Art.icons[ic]}<span>${s}</span></p>`).join('');
   $('resMap').hidden = G.mode === 'daily';
 }
 let resultTimer;
@@ -265,30 +320,35 @@ function hideResult() { if (curtainRun) curtainRun(); clearTimeout(resultTimer);
 function showResult() { // až doběhne ztmavnutí plochy
   resultTimer = setTimeout(() => {
     if (!G || !G.won || document.querySelector('dialog[open]')) return;
-    $('result').showModal();
-    for (let i = 0; i < G.stars; i++) tone([523, 659, 880][i], .25 + i * .22, .3, .12);
+    const g = G;
+    party(G.party, () => {
+      if (G !== g || document.querySelector('dialog[open]')) return;
+      $('result').showModal();
+      for (let i = 0; i < G.stars; i++) tone([523, 659, 880][i], .25 + i * .22, .3, .12);
+    });
   }, (G.W + G.H) * 35 + 450);
 }
 function hint() {
-  if (!G || G.won || G.mode === 'tut') return;
+  if (!G || G.won || G.auto || G.mode === 'tut') return;
   const wrong = G.placed.find(p => !G.rects.some(r => same(r, p)));
   if (wrong) {
     const e = fieldEl(wrong); e.classList.remove('wrong'); void e.offsetWidth; e.classList.add('wrong');
     say(t('wrong')); nope(); return;
   }
-  if (pendingHint >= 0) {
+  if (pendingHint >= 0 && usable()) {
     const { x, y, w, h } = G.rects[pendingHint], r = { x, y, w, h }; G.hints++;
+    if (!S.tipFree) { refill(); S.tips--; noteHint(); }
     G.go = true;
     if (timed()) { G.sec += HINT_COST; showTime(); }
-    change([...G.placed, r]); pop(w * h); return;
+    change([...G.placed, r]); if (!G.won) save(); pop(w * h); buzz(18); return;
   }
   const known = {};
   G.rects.forEach((r, i) => { if (G.placed.some(p => same(p, r))) known[i] = r; });
   const step = Engine.solve(G.W, G.H, G.rects, known).order.find(o => !known[o.i]);
-  pendingHint = step.i; draw(); say(t(step.round ? 'hintLook' : 'hintOne') + (!timed() ? '' : ' ' + t('hintCost', { n: HINT_COST })));
+  refill(); pendingHint = step.i; draw(); say(t(step.round ? 'hintLook' : 'hintOne') + ' ' + (!S.tipFree && !fillsLeft() ? t('hintNone') : !usable() ? t('hintEmpty', { m: tipWait() }) : t('hintFill') + (!timed() ? '' : ' ' + t('hintCost', { n: HINT_COST }))));
 }
 function undo() {
-  if (!G || G.won || G.mode === 'tut' || !G.history.length) return;
+  if (!G || G.won || G.auto || G.mode === 'tut' || !G.history.length) return;
   G.placed = G.history.pop(); pendingHint = -1; say(''); draw(); persist();
 }
 
@@ -323,7 +383,7 @@ function cellAt(e) {
   return { x: lim((e.clientX - b.left) / b.width * G.W, G.W), y: lim((e.clientY - b.top) / b.height * G.H, G.H) };
 }
 board.addEventListener('pointerdown', e => {
-  if (!G || G.won || e.button || pid !== null) return;
+  if (!G || G.won || G.auto || e.button || pid !== null) return;
   pid = e.pointerId; board.setPointerCapture(pid); cursor = null;
   G.go = true; board.classList.remove('enter');
   const c = cellAt(e); drag = { ax: c.x, ay: c.y, bx: c.x, by: c.y }; draw();
@@ -336,7 +396,7 @@ board.addEventListener('pointermove', e => {
 board.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; if (drag) commit(); } });
 board.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; drag = null; drawSel(); } });
 addEventListener('keydown', e => {
-  if (!G || G.won || document.querySelector('dialog[open]')) return;
+  if (!G || G.won || G.auto || document.querySelector('dialog[open]')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || document.activeElement !== board) return;
   const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
@@ -355,7 +415,7 @@ addEventListener('keydown', e => {
   } else if (e.key === 'Escape') { drag = null; drawSel(); }
 });
 
-$('go').onclick = () => startPath(); $('daily').onclick = startDaily; $('freeBtn').onclick = () => $('sizesDlg').showModal();
+$('go').onclick = () => { if (level() > MAX_LEVEL) $('sizesDlg').showModal(); else startPath(); }; $('daily').onclick = openCal; $('freeBtn').onclick = () => $('sizesDlg').showModal();
 $('gear').onclick = $('gear2').onclick = () => $('settings').showModal();
 $('settings').addEventListener('close', () => { if (!G && S.tut) home(); });
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
@@ -363,7 +423,7 @@ $('sound').onclick = () => { S.sound = !S.sound; save(); texts(); pop(4); };
 $('replay').onclick = () => { if (G) persist(); G = null; tutorial(); $('settings').close(); };
 $('back').onclick = () => { S.tut = true; home(); save(); };
 $('undo').onclick = undo; $('hint').onclick = hint; $('skip').onclick = tutDone;
-$('reset').onclick = () => { if (G.placed.length) change([]); };
+$('reset').onclick = () => { if (G.placed.length && !G.auto) change([]); };
 $('resMap').onclick = home;
 $('resAgain').onclick = () => { if (G.mode === 'path' || G.mode === 'replay') startPath(G.ref);
   else start(G.mode, G.spec, G.seed, G.ref);
@@ -374,14 +434,25 @@ $('next').onclick = $('resNext').onclick = () => {
   else if (G.mode === 'daily') home(); else startPath(G.ref + 1);
 };
 setInterval(() => {
-  if (!G || G.won || !G.go || !timed() || document.hidden || // čas běží až od prvního tahu
+  if (!document.hidden) showTips();
+  if (!G || G.won || G.auto || !G.go || !timed() || document.hidden || // čas běží až od prvního tahu
     document.querySelector('dialog[open]')) return;
   G.sec++; showTime(); if (G.sec % 5 === 0) persist();
 }, 1000);
+/* Tlačítko Zpět v aplikaci: zavře okno nebo se vrátí na mapu; false = na mapě už není kam. */
+function goBack() {
+  const open = [...document.querySelectorAll('dialog[open]')].pop();
+  if (open) { if (open.id === 'result') home(); else open.close(); return true; }
+  if (!$('game').hidden) { $('back').click(); return true; }
+  if (!$('room').hidden) { home(); return true; }
+  return false;
+}
 addEventListener('pagehide', persist);
 new ResizeObserver(fit).observe($('stage'));
+$('map').addEventListener('scroll', paintMap, { passive: true }); new ResizeObserver(paintMap).observe($('map'));
 
 /* ---------- start ---------- */
+initExtras();
 document.querySelectorAll('.logo').forEach(l => { l.innerHTML = '<i></i>lány'; });
 $('gear').innerHTML = $('gear2').innerHTML = Art.icons.gear; $('back').innerHTML = Art.icons.home;
 $('langPick').replaceChildren(...Object.keys(LANGS).map((l, i) => button('big', LANGS[l]._name, () => {
