@@ -1,6 +1,6 @@
 /* Lány – hra od tomoxdesign, https://github.com/tomoxdesign */
 'use strict';
-const VERSION = '1.7.1'; // číslo verze, ukazuje se na mapě a v nastavení
+const VERSION = '1.7.2'; // číslo verze, ukazuje se na mapě a v nastavení
 const $ = id => document.getElementById(id);
 const KEY = 'lany-v1';
 const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false, track: 'main', seen: {}, special: {} }, (() => {
@@ -105,28 +105,32 @@ const pathSeed = (n, a = age()) => Engine.hash('lany-' + (isBoss(n) ? 'velke-' :
 const starRow = n => [1, 2, 3].map(i => Art.icons.star.replace('<svg', '<svg' + (i > n ? ' class="off"' : ''))).join('');
 const narrow = matchMedia('(max-width:480px)'); // na mobilu je mapa drobnější
 narrow.addEventListener('change', () => { if (!$('home').hidden) home(); });
-/* Mapa: kapitola = nadpis, 24 levelů po řadách tam a zpět a přes celou šířku velké pole.
+/* Mapa: nahoře level 0 s tutoriálem, pod ním kapitoly; kapitola = nadpis, 24 levelů po řadách tam a zpět a přes celou šířku velké pole.
    V dokumentu jsou jen kapitoly kolem výřezu, ostatní se dokreslují při posouvání. */
 let view = null;
 function drawMap(n) {
   const map = $('map'), css = getComputedStyle(map), step = parseFloat(css.getPropertyValue('--r')) + parseFloat(css.getPropertyValue('--g'));
   const cols = narrow.matches ? 3 : 4, tall = (1 + Math.ceil(CH / cols)) * step, count = Math.min(chapterOf(MAX_LEVEL), chapterOf(n) + 1), box = div('');
-  box.style.height = count * tall + 'px'; map.replaceChildren(box);
-  view = { n, cols, tall, count, box, shown: new Map(), best: S.times[pk()] || {}, stars: S.stars[pk()] || {} };
+  box.style.height = step + count * tall + 'px'; box.append(levelZero()); map.replaceChildren(box);
+  view = { n, lead: step, cols, tall, count, box, shown: new Map(), best: S.times[pk()] || {}, stars: S.stars[pk()] || {} };
   const i = (Math.min(n, MAX_LEVEL) - 1) % CH, row = 1 + (i === CH - 1 ? Math.ceil(CH / cols) - 1 : Math.floor(i / cols));
-  map.scrollTop = (chapterOf(Math.min(n, MAX_LEVEL)) - 1) * tall + (row + .5) * step - map.clientHeight / 2;
+  map.scrollTop = step + (chapterOf(Math.min(n, MAX_LEVEL)) - 1) * tall + (row + .5) * step - map.clientHeight / 2;
   paintMap();
 }
 function paintMap() {
   if (!view || $('home').hidden) return;
-  const { tall, count, box, shown } = view, top = $('map').scrollTop, high = $('map').clientHeight, extra = 400;
+  const { tall, count, box, shown, lead } = view, top = $('map').scrollTop - lead, high = $('map').clientHeight, extra = 400;
   const from = Math.max(1, Math.floor((top - extra) / tall) + 1), to = Math.min(count, Math.floor((top + high + extra) / tall) + 1);
   for (const [c, e] of shown) if (c < from || c > to) { e.remove(); shown.delete(c); }
   for (let c = from; c <= to; c++) if (!shown.has(c)) { const e = chapterEl(c); shown.set(c, e); box.append(e); }
 }
+function levelZero() { // Lány mají tutoriál, ostatní hry obrázek s pravidly
+  const b = button('', `<b>0</b><small>${t('tutTitle')}</small>`, () => { if (S.track === 'main') tutorial(); else showRules(); });
+  b.className = 'node done zero'; b.setAttribute('aria-label', t('level', { n: 0 }) + ', ' + t('tutTitle')); return b;
+}
 function chapterEl(c) {
-  const { n, cols, tall, best, stars } = view, wrap = div('chap'), head = div('chead'), base = (c - 1) * CH; let got = 0;
-  wrap.style.cssText = `--amber:${chapterColor(c)};top:${(c - 1) * tall}px`; head.style.gridArea = '1/1/auto/-1'; wrap.append(head);
+  const { lead, n, cols, tall, best, stars } = view, wrap = div('chap'), head = div('chead'), base = (c - 1) * CH; let got = 0;
+  wrap.style.cssText = `--amber:${chapterColor(c)};top:${lead + (c - 1) * tall}px`; head.style.gridArea = '1/1/auto/-1'; wrap.append(head);
   for (let i = 0; i < CH && base + i < MAX_LEVEL; i++) {
     const l = base + i + 1, boss = i === CH - 1, row = Math.floor(i / cols), pos = i % cols, back = row % 2, b = document.createElement('button');
     if (stars[l] === 3) got++;
@@ -490,7 +494,6 @@ $('gear').onclick = $('gear2').onclick = () => $('settings').showModal();
 $('settings').addEventListener('close', () => { if (!G && S.tut) home(); });
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 $('sound').onclick = () => { S.sound = !S.sound; save(); texts(); pop(4); };
-$('replay').onclick = () => { if (S.track !== 'main') { $('settings').close(); showRules(); return; } if (G) persist(); G = null; tutorial(); $('settings').close(); };
 $('back').onclick = () => { S.tut = true; home(); save(); };
 $('undo').onclick = undo; $('hint').onclick = hint; $('skip').onclick = tutDone;
 $('reset').onclick = () => { if (G.placed.length && !G.auto) change([]); };

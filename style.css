@@ -53,6 +53,7 @@ h2{font-size:27px;font-weight:600;line-height:1.25;margin-bottom:20px}
 .node,.chead{--pale:color-mix(in srgb,var(--amber) 33%,var(--paper));--crown:color-mix(in srgb,var(--amber) 72%,#4a2500)}[data-theme=dark] .node,[data-theme=dark] .chead{--crown:var(--amber)}
 .node .crown,.node .flag{position:absolute;right:7px;top:9px;width:23px;color:var(--crown)}.node .flag{color:inherit}.node.boss .flag,.node.boss .crown{right:16px}
 .node.done{background:var(--pale)}.node.done:hover{filter:brightness(.96)}
+.node.zero{position:absolute;left:0;right:0;top:0;height:var(--r)}
 .node.cur{background:var(--amber);color:var(--on)}.node.cur b{font-size:36px;font-weight:700;line-height:1}
 .node.locked{background:var(--soft);color:var(--dim);cursor:default}
 /* spojnice k dalšímu levelu */
