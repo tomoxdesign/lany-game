@@ -31,7 +31,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 
-/** Ukazuje hru přibalenou v assets. Aplikace nemá přístup k internetu. */
+/** Ukazuje hru přibalenou v assets. Hra sama na internet nemůže, jen Updater se ptá GitHubu na novou verzi. */
 public class MainActivity extends Activity {
     /** Doména vyhrazená Androidem pro přibalené soubory. Neměnit: patří k ní uložený postup hráče. */
     private static final String HOST = "appassets.androidplatform.net";
@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private FrameLayout root;
+    private final Updater updater = new Updater(this, this::report);
     private byte[] toSave;
     private ValueCallback<Uri[]> chooser;
 
@@ -106,6 +107,13 @@ public class MainActivity extends Activity {
         decor.setSystemUiVisibility(dark ? flags & ~light : flags | light);
     }
 
+    /** Pošle hře zprávu o aktualizaci; value obsahuje jen číslice a tečky. */
+    private void report(String state, String value) {
+        runOnUiThread(() -> {
+            if (!isDestroyed()) web.evaluateJavascript("onUpdate('" + state + "','" + value + "')", null);
+        });
+    }
+
     private boolean start(Intent intent, int code) {
         try {
             startActivityForResult(intent, code);
@@ -134,8 +142,18 @@ public class MainActivity extends Activity {
         super.onActivityResult(code, result, data);
     }
 
-    /** Volá hra: LanyApp.theme / share / save. */
+    /** Volá hra: LanyApp.theme / share / save / checkUpdate / update. */
     private class Bridge {
+        @JavascriptInterface
+        public void checkUpdate() {
+            updater.check();
+        }
+
+        @JavascriptInterface
+        public void update() {
+            updater.download();
+        }
+
         @JavascriptInterface
         public void theme(boolean dark) {
             getPreferences(MODE_PRIVATE).edit().putBoolean("dark", dark).apply();

@@ -131,7 +131,7 @@
     const chips = el('div', 'arow three', ...[1, 2, 3].map(p => btn(p + (p === 1 ? ' bod' : ' body'), () => { points = p; draw2(); }, points === p ? 'on' : '')));
     const top = dlg.scrollTop;
     body.replaceChildren(
-      head('Hra'), el('div', 'arow three', ...TRACKS.map(k => btn(t('tracks')[k], () => { home(); S.track = k; save(); texts(); home(); pick = level(); sure = ''; draw2(); }, S.track === k ? 'on' : ''))),
+      head('Hra'), el('div', 'arow', ...TRACKS.map(k => btn(t('tracks')[k], () => { home(); S.track = k; save(); texts(); home(); pick = level(); sure = ''; draw2(); }, S.track === k ? 'on' : ''))),
       head('Dohrát na'), chips,
       ...(playing ? [act(`Dohrát rozehrané: ${$('title').textContent}`, () => autoplay(points), 'main')] : []),
       stepper('Level', pick, 1, MAX, v => { pick = v; }),

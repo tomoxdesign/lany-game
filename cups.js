@@ -24,7 +24,7 @@
     { d: 'M38 14H82L100 36L60 78L20 36Z', y: 74, x: m => `<path d="M38 14L48 36L60 14L72 36L82 14M20 36H100M48 36L60 78L72 36" fill="none" stroke="${m[1]}" stroke-width="3" stroke-linejoin="round"/>` },
     { d: 'M58 40C34 42 24 30 32 18C40 8 56 16 58 40ZM62 40C86 42 96 30 88 18C80 8 64 16 62 40ZM58 43C34 41 24 53 32 65C40 75 56 67 58 43ZM62 43C86 41 96 53 88 65C80 75 64 67 62 43Z', y: 42, x: m => `<circle cx="60" cy="41.500" r="7" fill="${m[1]}"/>` }
   ];
-  /* Poháry pro speciální kola: skrytá čísla mají otazníky, hadi přírodu. */
+  /* Poháry pro speciální kola: skrytá čísla mají otazníky, hadi přírodu, tečky barvy a spojování. */
   const ask = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round"><path d="M-8-7C-8-18 9-18 9-7C9 0 0-1 0 7"/><path d="M0 15V15.100"/></g>`;
   const SPECIAL = {
     hidden: [
@@ -40,13 +40,20 @@
       { d: 'M60 27C70 18 96 20 94 45C92 65 78 79 68 77C63 76 57 76 52 77C42 79 28 65 26 45C24 20 50 18 60 27ZM63 17C68 6 80 3 91 7C87 18 75 23 63 17Z', y: 74, x: m => `<path d="M60 28C59 20 61 14 65 9" fill="none" stroke="${m[2]}" stroke-width="5" stroke-linecap="round"/><path d="M63 17C68 6 80 3 91 7C87 18 75 23 63 17Z" fill="${m[1]}"/><path d="M37 49C36 40 40 35 47 33" fill="none" stroke="${m[1]}" stroke-width="6" stroke-linecap="round"/>` },
       { d: 'M60 4C86 20 95 43 85 60C79 70 69 75 60 77C51 75 41 70 35 60C25 43 34 20 60 4Z', y: 74, x: m => `<path d="M60 20V74M60 38L74 28M60 38L46 28M60 53L78 41M60 53L42 41M60 67L77 55M60 67L43 55" fill="none" stroke="${m[1]}" stroke-width="4" stroke-linecap="round"/>` },
       { d: 'M60 4C72 22 89 35 89 50A29 29 0 0 1 31 50C31 35 48 22 60 4Z', y: 72, x: m => `<path d="M60 26C67 36 76 43 76 52A16 16 0 0 1 44 52C44 43 53 36 60 26Z" fill="${m[1]}"/><path d="M67 52A8 8 0 0 1 60 60" fill="none" stroke="${m[2]}" stroke-width="4" stroke-linecap="round"/>` },
-      { d: 'M60 8C66 14 70 20 72 27C78 19 85 15 93 13C97 47 88 73 60 76C32 73 23 47 27 13C35 15 42 19 48 27C50 20 54 14 60 8Z', y: 73, x: m => `<path d="M60 18C75 34 75 54 60 70C45 54 45 34 60 18Z" fill="${m[1]}"/><path d="M60 40V60" stroke="${m[2]}" stroke-width="4" stroke-linecap="round"/>` }]
+      { d: 'M60 8C66 14 70 20 72 27C78 19 85 15 93 13C97 47 88 73 60 76C32 73 23 47 27 13C35 15 42 19 48 27C50 20 54 14 60 8Z', y: 73, x: m => `<path d="M60 18C75 34 75 54 60 70C45 54 45 34 60 18Z" fill="${m[1]}"/><path d="M60 40V60" stroke="${m[2]}" stroke-width="4" stroke-linecap="round"/>` }],
+    dots: [
+      { d: 'M60 12C88 12 104 28 102 46C100 60 86 58 78 58C70 58 72 66 70 71C68 76 60 77 52 75C30 71 18 58 18 42C18 24 36 12 60 12Z', y: 72, x: m => `<g fill="${m[1]}"><circle cx="38" cy="36" r="7"/><circle cx="58" cy="25" r="7"/><circle cx="80" cy="32" r="7"/></g><circle cx="38" cy="55" r="7" fill="${m[2]}"/>` },
+      { d: 'M60 10A32 32 0 1 1 59.900 10Z', y: 70, x: m => `<path d="M34 28C52 24 74 34 86 54M29 42C46 36 66 48 74 68M46 15C64 18 82 28 90 40M36 62C44 44 62 22 80 20" fill="none" stroke="${m[1]}" stroke-width="4" stroke-linecap="round"/>` },
+      { d: 'M28 10H48V42A12 12 0 0 0 72 42V10H92V42A32 32 0 0 1 28 42Z', y: 70, x: m => `<path d="M28 10H48V24H28ZM72 10H92V24H72Z" fill="${m[1]}"/>` },
+      { d: 'M14 66A46 46 0 0 1 106 66V74H14Z', y: 72, x: m => `<path d="M27 74V66A33 33 0 0 1 93 66V74" fill="none" stroke="${m[1]}" stroke-width="7"/><path d="M41 74V66A19 19 0 0 1 79 66V74" fill="none" stroke="${m[2]}" stroke-width="7"/>` },
+      { d: 'M60 6L96 27V59L60 78L24 59V27Z', y: 72, x: m => `<path d="M42 32L58 24L78 35L66 48L74 62L46 56" fill="none" stroke="${m[2]}" stroke-width="3.500" stroke-linejoin="round"/><g fill="${m[1]}"><circle cx="42" cy="32" r="5.500"/><circle cx="58" cy="24" r="5.500"/><circle cx="78" cy="35" r="5.500"/><circle cx="66" cy="48" r="5.500"/><circle cx="74" cy="62" r="5.500"/><circle cx="46" cy="56" r="5.500"/></g>` },
+      { d: 'M60 20C82 20 94 34 94 50C94 66 80 76 60 76S26 66 26 50C26 34 38 20 60 20Z', h: 'M50 20C48 12 43 8 37 8M70 20C72 12 77 8 83 8', y: 74, x: m => `<path d="M38 27C44 18 76 18 82 27C76 34 44 34 38 27Z" fill="${m[2]}"/><path d="M60 32V76" stroke="${m[2]}" stroke-width="4"/><g fill="${m[1]}"><circle cx="43" cy="44" r="6"/><circle cx="77" cy="44" r="6"/><circle cx="47" cy="62" r="5"/><circle cx="73" cy="62" r="5"/></g>` }]
   };
-  const DOTS = { hidden: ['#57407c', '#3a2b57'], snake: ['#2f6b4f', '#1f4a36'] }; // podstavce
+  const DOTS = { dots: ['#2d5f9e', '#1e4272'], hidden: ['#57407c', '#3a2b57'], snake: ['#2f6b4f', '#1f4a36'] }; // podstavce
   /* Medaile za speciální kola: metal 0 bronz, 1 stříbro, 2 zlato, 3 diamant */
   function medal(track, metal, off) {
     const m = off ? ['currentColor', 'var(--soft)', 'var(--soft)'] : [METALS[6], METALS[4], METALS[0], DIAMOND][metal], r = off ? 'currentColor' : DOTS[track][0];
-    const mark = track === 'hidden' ? ask(30, 40, .72, m[2]) : `<path d="M30 29C39 35 39 44 30 50C21 44 21 35 30 29Z" fill="${m[2]}"/><path d="M30 37V52" stroke="${off ? m[2] : m[1]}" stroke-width="2"/>`;
+    const mark = track === 'hidden' ? ask(30, 40, .72, m[2]) : track === 'dots' ? `<path d="M23 34H37V46H23" fill="none" stroke="${m[2]}" stroke-width="2.500"/><g fill="${m[2]}"><circle cx="23" cy="34" r="4"/><circle cx="37" cy="34" r="4"/><circle cx="37" cy="46" r="4"/><circle cx="23" cy="46" r="4"/></g>` : `<path d="M30 29C39 35 39 44 30 50C21 44 21 35 30 29Z" fill="${m[2]}"/><path d="M30 37V52" stroke="${off ? m[2] : m[1]}" stroke-width="2"/>`;
     return `<svg viewBox="0 0 60 62" aria-hidden="true"${off ? ' class="nocup"' : ''}><path d="M14 2H27L34 22H22Z" fill="${r}"/><path d="M46 2H33L26 22H38Z" fill="${r}" opacity=".8"/><circle cx="30" cy="40" r="20" fill="${m[0]}"/><circle cx="30" cy="40" r="15" fill="${m[1]}"/>${mark}</svg>`;
   }
   let uid = 0;

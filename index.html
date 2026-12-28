@@ -35,6 +35,7 @@
     <button class="btn two" id="daily"><b data-t="daily"></b><span id="dailyS"></span></button>
     <button class="btn two" id="freeBtn"><b data-t="free"></b><span data-t="freeSub"></span></button>
   </div>
+  <button class="btn on" id="update" hidden></button>
   <button class="btn" id="install" data-t="install" hidden></button>
   <div class="foot"><a class="credit" href="https://github.com/tomoxdesign" target="_blank" rel="noopener"><img src="assets/tomoxdesign.png" alt=""><span><span data-t="credit"></span><b>tomoxdesign</b></span></a><span class="version"></span></div>
 </main>
@@ -63,6 +64,7 @@
   <h3 data-t="gameWord"></h3><div class="row three"><button class="btn" id="sound"></button><button class="btn" id="vibro"></button><button class="btn" id="timer"></button></div>
   <h3 data-t="look"></h3><div class="row three" id="setTheme"></div>
   <button class="btn" id="replay" data-t="tutorial"></button>
+  <button class="btn on" id="update2" hidden></button>
   <button class="btn" id="install2" data-t="install" hidden></button>
   <h3 data-t="backTitle"></h3><div class="row"><button class="btn" id="backSave" data-t="backSave"></button><button class="btn" id="backLoad" data-t="backLoad"></button></div><input type="file" id="backFile" hidden>
   <p id="backMsg" class="small" aria-live="polite"></p><button class="btn on" id="backUse" data-t="backUse" hidden></button>
@@ -83,12 +85,13 @@
 <dialog id="rules" aria-labelledby="rulesTitle"><h2 id="rulesTitle"></h2><div id="rulesArt"></div><ul id="rulesText"></ul><button class="btn main big" data-close data-t="gotIt"></button></dialog>
 <dialog id="cupDlg" aria-labelledby="cupTitle"><div id="cupArt"></div><h2 id="cupTitle"></h2><p id="cupText"></p><button class="btn on" id="cupShare" data-t="share"></button><button class="btn" id="cupSet" data-t="shareSet"></button><button class="btn main" data-close data-t="close"></button></dialog>
 <dialog id="shareDlg"><img id="shareImg" alt=""><button class="btn on" id="shareGo" data-t="share"></button><button class="btn" id="shareSave" data-t="saveImg"></button><button class="btn main" data-close data-t="close"></button></dialog>
+<dialog id="updDlg" aria-labelledby="updTitle"><h2 id="updTitle"></h2><p id="updText" aria-live="polite"></p><button class="btn main big" id="updGo" data-t="updGo"></button><button class="btn" data-close data-t="updLater"></button></dialog>
 <dialog id="installDlg" aria-labelledby="installTitle"><h2 id="installTitle" data-t="install"></h2><ol id="installText"></ol><button class="btn main" data-close data-t="gotIt"></button></dialog>
 <dialog id="sizesDlg"><h2 data-t="free"></h2><div class="row" id="sizes"></div><button class="btn main" data-close data-t="close"></button></dialog>
 
 <button id="fab" hidden aria-label="Admin"></button>
 <dialog id="admin" aria-labelledby="adminTitle"><div class="ahead"><h2 id="adminTitle">Admin</h2><button class="btn" data-close data-t="close"></button></div><div id="adminBody"></div></dialog>
 
-<script src="i18n.js"></script><script src="art.js"></script><script src="cups.js"></script><script src="engine.js"></script><script src="snakes.js"></script><script src="intro.js"></script><script src="extras.js"></script><script src="game.js"></script><script src="install.js"></script><script src="admin.js"></script>
+<script src="i18n.js"></script><script src="art.js"></script><script src="cups.js"></script><script src="engine.js"></script><script src="snakes.js"></script><script src="dots.js"></script><script src="intro.js"></script><script src="extras.js"></script><script src="game.js"></script><script src="install.js"></script><script src="update.js"></script><script src="admin.js"></script>
 </body>
 </html>

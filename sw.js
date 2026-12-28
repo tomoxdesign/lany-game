@@ -1,7 +1,7 @@
 /* Hraní bez internetu. Soubory se berou ze sítě, aby byla hra vždy aktuální; bez připojení nebo na pomalé síti z uložené kopie. */
 'use strict';
 const CACHE = 'lany', WAIT = 3000; // ms, než se místo pomalé sítě použije uložená kopie
-const FILES = ['./', 'style.css', 'i18n.js', 'art.js', 'cups.js', 'engine.js', 'snakes.js', 'intro.js', 'extras.js', 'game.js', 'install.js', 'admin.js',
+const FILES = ['./', 'style.css', 'i18n.js', 'art.js', 'cups.js', 'engine.js', 'snakes.js', 'dots.js', 'intro.js', 'extras.js', 'game.js', 'install.js', 'update.js', 'admin.js',
   'manifest.webmanifest', 'assets/outfit-latin.woff2', 'assets/outfit-latin-ext.woff2', 'assets/tomoxdesign.png', 'icons/icon-192.png'];
 const KNOWN = new Set(FILES.map(f => new URL(f, self.registration.scope).href));
 

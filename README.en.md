@@ -6,7 +6,7 @@
 
 You'll learn the rules in ten seconds. Stopping takes longer. Split the field into rectangles so that each holds exactly one number, and that number matches its squares. No guessing, no luck, just you and your brain.
 
-**Three games in one. Almost 90,000 levels. Zero ads.**
+**Four games in one. Almost 120,000 levels. Zero ads.**
 
 **[Download the latest Android version (APK)](https://github.com/tomoxdesign/lany-game/releases/latest/download/lany-latest.apk)**
 
@@ -26,7 +26,7 @@ You'll learn the rules in ten seconds. Stopping takes longer. Split the field in
 
 ## Features
 
-- **9,999 levels** in each of the three games, each with one solution and no guessing
+- **9,999 levels** in each of the four games, each with one solution and no guessing
 - **Three difficulties:** easy, medium and hard, each with its own levels
 - **Rated by time**, with personal bests and crowns for full points
 - **Chapters of 25 levels**, each with its own colour and a big field at the end
@@ -47,8 +47,9 @@ You'll learn the rules in ten seconds. Stopping takes longer. Split the field in
 
 - **Hidden:** plays like Lány, but some numbers are replaced by a question mark and you have to work out the size yourself.
 - **Snakes:** a number is a snake's head. Drag from it across as many squares as it says. Snakes of the same length must not touch side by side, and together they fill the whole board.
+- **Dots:** a grid full of coloured dots. Connect all dots of one colour in a single stroke, once you work out where to start.
 
-Both games have their own levels, trophies and medals.
+All three games have their own levels, trophies and medals.
 
 ## Hall of fame and dark mode
 
@@ -62,7 +63,7 @@ Both games have their own levels, trophies and medals.
 | --- | --- |
 | Classic trophy | every 25 levels played |
 | Diamond trophy | every 25 levels with full points |
-| Medals | 1, 10 and 50 levels, and 25 levels with full points, separately for Hidden and Snakes |
+| Medals | 1, 10 and 50 levels, and 25 levels with full points, separately for Hidden, Snakes and Dots |
 | Badges | 12 challenges, such as 10 crowns in a row or 7 days without a hint |
 
 ## So, just one level?
@@ -81,6 +82,8 @@ The [game's website](https://tomoxdesign.github.io/lany-game/) has an **Install 
 
 Run `node android/build.mjs` to build the app for Android 8 and newer. It needs the Android SDK and Android Studio, and saves the finished APK to the `android` folder.
 
+On start, the app checks GitHub for a newer release and offers to download and install it. A release needs a higher `VERSION` in `game.js`, a tag like `v1.7.0`, and `lany-latest.apk` signed with the same key attached.
+
 ## Controls
 
 | Action | Touch and mouse | Keyboard |
@@ -92,7 +95,7 @@ Run `node android/build.mjs` to build the app for Android 8 and newer. It needs 
 
 ## Privacy
 
-Your progress and settings stay on your device. The game sends nothing anywhere.
+Your progress and settings stay on your device. The game sends nothing about you anywhere. The Android app only asks GitHub for the latest version number on start.
 
 ## Author and licence
 

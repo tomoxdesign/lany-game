@@ -11,28 +11,32 @@ import android.provider.OpenableColumns;
 import java.io.File;
 import java.io.FileNotFoundException;
 
-/** Půjčí jediný soubor, obrázek ke sdílení, aplikaci, kterou si hráč vybere. */
+/** Půjčí obrázek ke sdílení aplikaci, kterou si hráč vybere, a staženou aktualizaci instalátoru Androidu. */
 public class ShareProvider extends ContentProvider {
-    static final String NAME = "lany.png";
+    static final String NAME = "lany.png", APK = "lany.apk";
 
     @Override
     public boolean onCreate() {
         return true;
     }
 
-    private File file() {
-        return new File(getContext().getCacheDir(), NAME);
+    private static boolean known(Uri uri) {
+        return NAME.equals(uri.getLastPathSegment()) || APK.equals(uri.getLastPathSegment());
+    }
+
+    private File file(Uri uri) {
+        return new File(getContext().getCacheDir(), APK.equals(uri.getLastPathSegment()) ? APK : NAME);
     }
 
     @Override
     public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
-        if (!NAME.equals(uri.getLastPathSegment()) || !"r".equals(mode)) throw new FileNotFoundException();
-        return ParcelFileDescriptor.open(file(), ParcelFileDescriptor.MODE_READ_ONLY);
+        if (!known(uri) || !"r".equals(mode)) throw new FileNotFoundException();
+        return ParcelFileDescriptor.open(file(uri), ParcelFileDescriptor.MODE_READ_ONLY);
     }
 
     @Override
     public String getType(Uri uri) {
-        return "image/png";
+        return APK.equals(uri.getLastPathSegment()) ? Updater.MIME : "image/png";
     }
 
     @Override
@@ -40,8 +44,8 @@ public class ShareProvider extends ContentProvider {
         String[] cols = projection != null ? projection : new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE};
         Object[] row = new Object[cols.length];
         for (int i = 0; i < cols.length; i++) {
-            if (OpenableColumns.DISPLAY_NAME.equals(cols[i])) row[i] = NAME;
-            else if (OpenableColumns.SIZE.equals(cols[i])) row[i] = file().length();
+            if (OpenableColumns.DISPLAY_NAME.equals(cols[i])) row[i] = file(uri).getName();
+            else if (OpenableColumns.SIZE.equals(cols[i])) row[i] = file(uri).length();
         }
         MatrixCursor cursor = new MatrixCursor(cols, 1);
         cursor.addRow(row);

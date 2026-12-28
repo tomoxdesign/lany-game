@@ -24,11 +24,11 @@ h1{margin:0 0 4px;font-size:38px}h2{margin:40px 0 14px;font-size:25px}p{margin:0
 <main id="all"></main>
 <script>window.LANGS={}</script><script src="../i18n.js"></script><script src="../cups.js"></script>
 <script>
-const T = LANGS.cs, all = document.getElementById('all'), code = { main: 'L', hidden: 'S', snake: 'H' };
+const T = LANGS.cs, all = document.getElementById('all'), code = { main: 'L', hidden: 'S', snake: 'H', dots: 'T' };
 const section = (title, cls, cards) => { all.insertAdjacentHTML('beforeend', `<h2>${title}</h2><div class="grid ${cls}">${cards.join('')}</div>`); };
 for (const k in code) section(T.tracks[k], '', T.cupNames[k].map((name, i) => `<div class="card"><div class="pair">${Cups.svg(i, false, false, k)}${Cups.svg(i, true, false, k)}</div><b><span>${code[k]}${i + 1}</span> ${name}</b></div>`));
 section('Další kolo: stejné tvary, jiné barvy a vavřín', 'small', [12, 13, 14, 15, 16, 17].map(i => `<div class="card">${Cups.svg(i)}</div>`));
-section('Medaile', 'small', ['hidden', 'snake'].flatMap((k, a) => T.medals.map((m, i) => `<div class="card">${Cups.medal(k, i, false)}<b><span>M${a * 4 + i + 1}</span> ${m[0]}</b></div>`)));
+section('Medaile', 'small', ['hidden', 'snake', 'dots'].flatMap((k, a) => T.medals.map((m, i) => `<div class="card">${Cups.medal(k, i, false)}<b><span>M${a * 4 + i + 1}</span> ${m[0]}</b></div>`)));
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 /* Lány – hra od tomoxdesign, https://github.com/tomoxdesign */
 'use strict';
-const VERSION = '1.6.0'; // číslo verze, ukazuje se na mapě a v nastavení
+const VERSION = '1.7.0'; // číslo verze, ukazuje se na mapě a v nastavení
 const $ = id => document.getElementById(id);
 const KEY = 'lany-v1';
 const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false, track: 'main', seen: {}, special: {} }, (() => {
@@ -41,7 +41,7 @@ function showTips() {
   if (G) $('hint').lastChild.textContent = t('hint') + ' (' + (S.tipFree ? '∞' : usable()) + ')';
   const e = $('tipSum'); if (e) e.textContent = S.tips;
 }
-const goalOf = g => Math.round((g.rects.length * 3 + g.W * g.H * .5) * ({ snake: 1.6, hidden: 1.3 }[g.track] || 1) / 5) * 5; // cílový čas na 3 body
+const goalOf = g => Math.round((g.rects.length * 3 + g.W * g.H * .5) * ({ snake: 1.6, hidden: 1.3, dots: 1.3 }[g.track] || 1) / 5) * 5; // cílový čas na 3 body
 const rand = () => (Math.random() * 2 ** 32) >>> 0;
 
 let G = null, drag = null, cursor = null, pendingHint = -1, pid = null;
@@ -79,7 +79,7 @@ function texts() {
     button('ageb', `${Art.ages[a]}<span><b>${t(a)}</b><small>${t(a + 'S')}</small></span>`, () => { setAge(a); texts(); tutorial(); })));
   $('setAge').replaceChildren(...AGES.map(a => button(a === age() ? 'on' : '', t(a), () => { setAge(a); texts(); if (!G) home(); })));
   $('setLang').replaceChildren(...Object.keys(LANGS).map(l => button(l === lang() ? 'on' : '', LANGS[l]._name, () => setLang(l))));
-  $('sizes').replaceChildren(...(S.track === 'snake' ? SNAKE_FREE : FREE)[age()].map(([W, H, max]) => button('', W + '×' + H, () => { $('sizesDlg').close(); startFree({ W, H, max }); })));
+  $('sizes').replaceChildren(...({ snake: SNAKE_FREE, dots: DOT_FREE }[S.track] || FREE)[age()].map(([W, H, max]) => button('', W + '×' + H, () => { $('sizesDlg').close(); startFree({ W, H, max }); })));
 }
 function setAge(a) { // rozehraná hra se uloží; saves.path patří vždy jen aktuálnímu věku
   if (a !== S.age && G && G.mode !== 'free') { persist(); G = null; }
@@ -220,7 +220,7 @@ function persist() {
 const say = s => { $('msg').textContent = s; };
 const area = (el, r) => { el.style.gridArea = `${r.y + 1}/${r.x + 1}/${r.y + r.h + 1}/${r.x + r.w + 1}`; return el; };
 const div = c => { const e = document.createElement('div'); e.className = c; return e; };
-// pole je buď obdélník { x, y, w, h }, nebo had { p: [políčka od hlavy] }
+// pole je buď obdélník { x, y, w, h }, nebo had či čára mezi tečkami { p: [políčka po řadě] }
 const inside = (r, x, y) => r.p ? r.p.includes(y * G.W + x) : x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
 const cross = (a, b) => a.p ? a.p.some(c => b.p.includes(c)) : a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const same = (a, b) => a.p ? a.p.length === b.p.length && a.p.every(c => b.p.includes(c)) : a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
@@ -229,7 +229,9 @@ const sizeOf = r => r.p ? r.p.length : r.w * r.h;
 const bare = r => r.p ? { p: [...r.p] } : { x: r.x, y: r.y, w: r.w, h: r.h };
 const clueText = r => r.q ? '?' : r.n;
 const fieldEl = r => [...board.querySelectorAll('.field')].find(e => e.dataset.id === idOf(r));
+const colorAt = c => G.rects.findIndex(r => r.p.includes(c)); // Tečky: barva políčka
 function owner(r) { // index čísla, pokud obdélník odpovídá pravidlům, jinak -1
+  if (G.track === 'dots') { const i = colorAt(r.p[0]); return r.p.length === G.rects[i].n ? i : -1; } // čára jinou barvu nikdy neobsahuje
   let f = -1;
   for (let i = 0; i < G.rects.length; i++) if (inside(r, G.rects[i].cx, G.rects[i].cy)) { if (f >= 0) return -1; f = i; }
   if (f < 0) return -1;
@@ -239,7 +241,7 @@ function owner(r) { // index čísla, pokud obdélník odpovídá pravidlům, ji
 }
 /* Dva správní, ale stejně dlouzí hadi vedle sebe. */
 function clash(r) {
-  if (!r.p) return false;
+  if (G.track !== 'snake') return false;
   const nb = Snakes.neighbours(G.W, G.H);
   return G.placed.some(o => o.p.length === r.p.length && !same(o, r) && owner(o) >= 0 && r.p.some(c => nb[c].some(d => o.p.includes(d))));
 }
@@ -251,7 +253,10 @@ function build() {
   for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
     const c = area(div('cell'), { x, y, w: 1, h: 1 }); c.style.setProperty('--d', x + y); cellEls.push(c); board.append(c);
   }
-  G.rects.forEach(r => { const c = area(div('clue'), { x: r.cx, y: r.cy, w: 1, h: 1 }); c.style.setProperty('--d', r.cx + r.cy + 4); c.textContent = clueText(r); clueEls.push(c); board.append(c); });
+  if (G.track === 'dots') {
+    board.className = 'dotted';
+    clueEls = G.rects.map((r, i) => r.p.map(k => { const x = k % G.W, y = Math.floor(k / G.W), e = area(div('clue dot'), { x, y, w: 1, h: 1 }); e.style.cssText += `;--d:${x + y + 2};--k:${DOT_COLORS[i]}`; board.append(e); return e; }));
+  } else G.rects.forEach(r => { const c = area(div('clue'), { x: r.cx, y: r.cy, w: 1, h: 1 }); c.style.setProperty('--d', r.cx + r.cy + 4); c.textContent = clueText(r); clueEls.push([c]); board.append(c); });
   fit(); draw();
 }
 function fit() {
@@ -267,12 +272,16 @@ function draw() {
   board.querySelectorAll('.field').forEach(e => { if (!keep.has(e.dataset.id)) e.remove(); });
   G.placed.forEach(r => {
     const old = fieldEl(r);
+    if (G.track === 'dots') {
+      const e = old || div(''), i = colorAt(r.p[0]); e.className = 'field snake dots' + (fine(r) ? ' ok' : ''); if (old) return;
+      e.innerHTML = dotSvg(r.p, G.W, G.H); e.dataset.id = idOf(r); e.style.cssText = `--k:${DOT_COLORS[i]};--d:${r.p[0] % G.W + Math.floor(r.p[0] / G.W)}`; board.append(e); return;
+    }
     if (old) { if (r.p) old.setAttribute('class', 'field snake ' + (fine(r) ? 'ok' : 'bad')); return; }
     if (r.p) { const e = div('field snake ' + (fine(r) ? 'ok' : 'bad')); e.innerHTML = snakeSvg(r.p, G.W, G.H); e.dataset.id = idOf(r); e.style.setProperty('--d', r.p[0] % G.W + Math.floor(r.p[0] / G.W)); board.append(e); return; }
     const o = owner(r), e = area(div('field ' + (o < 0 ? 'bad' : 'ok')), r);
     e.dataset.id = idOf(r); e.style.setProperty('--d', r.x + r.y); board.append(e);
   });
-  clueEls.forEach((e, i) => { e.classList.toggle('look', i === pendingHint); e.classList.toggle('on', G.placed.some(r => owner(r) === i && fine(r))); });
+  clueEls.forEach((l, i) => { const on = G.placed.some(r => owner(r) === i && fine(r)); l.forEach(e => { e.classList.toggle('look', i === pendingHint); e.classList.toggle('on', on); }); });
   cellEls.forEach((e, i) => e.classList.toggle('cur', !!cursor && i === cursor.y * G.W + cursor.x));
   showTips();
   $('undo').disabled = !G.history.length; $('reset').disabled = !G.placed.length;
@@ -281,21 +290,24 @@ function draw() {
 const dragRect = () => drag.p ? { p: [...drag.p] } : ({ x: Math.min(drag.ax, drag.bx), y: Math.min(drag.ay, drag.by), w: Math.abs(drag.ax - drag.bx) + 1, h: Math.abs(drag.ay - drag.by) + 1 });
 function drawSel() {
   let e = $('sel');
+  if (G.track === 'dots') board.querySelectorAll('.field').forEach(f => { f.style.visibility = drag && colorAt(+f.dataset.id.split('.')[0]) === colorAt(drag.p[0]) ? 'hidden' : ''; }); // místo staré čáry je vidět ta tažená
   if (!drag) { if (e) e.remove(); return; }
   if (!e) { e = div(''); e.id = 'sel'; e.append(document.createElement('i')); board.append(e); }
   const r = dragRect();
+  if (G.track === 'dots') { e.className = 'snake dots' + (owner(r) >= 0 ? ' ok' : ''); e.style.setProperty('--k', DOT_COLORS[colorAt(r.p[0])]); e.innerHTML = dotSvg(r.p, G.W, G.H); return; }
   if (r.p) {
     const c = r.p[r.p.length - 1]; e.className = 'snake' + (owner(r) >= 0 ? ' ok' : '');
     e.innerHTML = snakeSvg(r.p, G.W, G.H) + `<i style="left:${(c % G.W + .5) * size}px;top:${Math.floor(c / G.W) * size}px">${r.p.length}</i>`; return;
   }
   area(e, r); e.className = owner(r) >= 0 ? 'ok' : ''; e.firstChild.textContent = r.w * r.h;
 }
-/* Had se prodlužuje po sousedních políčkách; návrat zpět ho zkrátí. */
+/* Had i čára se prodlužují po sousedních políčkách; návrat zpět je zkrátí. */
 function trail(x, y) {
-  const p = drag.p, W = G.W, goal = y * W + x, clueAt = c => G.rects.find(r => r.cy * W + r.cx === c), head = clueAt(p[0]);
+  const p = drag.p, W = G.W, goal = y * W + x, dots = G.track === 'dots', color = dots && colorAt(p[0]), clueAt = c => G.rects.find(r => r.cy * W + r.cx === c), head = clueAt(p[0]);
   for (let k = 0; k < 60 && p[p.length - 1] !== goal; k++) {
     const l = p[p.length - 1], dx = x - l % W, dy = y - Math.floor(l / W), next = Math.abs(dx) >= Math.abs(dy) ? l + Math.sign(dx) : l + Math.sign(dy) * W, at = p.indexOf(next);
-    if (at >= 0) { p.length = at + 1; continue; }
+    if (at >= 0) { p.length = at + 1; drag.moved = true; continue; }
+    if (dots) { if (colorAt(next) !== color) break; p.push(next); drag.moved = true; if (S.vibro) buzz(6); continue; }
     if (head ? p.length >= head.n || clueAt(next) : clueAt(l)) break; // hotová délka nebo cizí hlava
     p.push(next);
   }
@@ -304,7 +316,8 @@ function change(next) {
   G.history.push(G.placed); G.placed = next; pendingHint = -1; say(''); draw(); persist(); checkWin();
 }
 function commit() {
-  const r = dragRect(), tap = sizeOf(r) === 1; drag = null;
+  const r = dragRect(), tap = sizeOf(r) === 1, moved = drag.moved; drag = null;
+  if (G.track === 'dots') { commitDots(r, moved); return; }
   if (G.mode === 'tut') { tutTry(r); return; }
   const hit = tap && G.placed.find(p => r.p ? p.p.includes(r.p[0]) : inside(p, r.x, r.y));
   if (tap) { if (hit) { change(G.placed.filter(p => p !== hit)); tone(420, 0, .12, .1, .5); } else drawSel(); return; }
@@ -314,9 +327,22 @@ function commit() {
   change([...G.placed.filter(p => !cross(p, r)), r]);
   if (ok) { pop(sizeOf(r)); if (!G.won) buzz(18); } else { nope(); if (r.p && owner(r) >= 0) say(t('snakeTouch')); }
 }
+/* Každá barva má jednu čáru. Nedokončená zůstane ležet a dá se protáhnout z obou konců. */
+function commitDots(r, moved) {
+  const color = colorAt(r.p[0]), old = G.placed.find(p => colorAt(p.p[0]) === color), rest = G.placed.filter(p => p !== old);
+  if (!moved || r.p.length === 1) { // klepnutí čáru smaže
+    if (old && old.p.includes(r.p[0])) { change(rest); tone(420, 0, .12, .1, .5); } else drawSel();
+    return;
+  }
+  if (old && (idOf(old) === idOf(r) || idOf(old) === idOf({ p: [...r.p].reverse() }))) { drawSel(); return; }
+  change([...rest, r]);
+  if (owner(r) >= 0) { pop(r.p.length); if (!G.won) buzz(18); } else tone(330, 0, .08, .08);
+}
+/* Čára je na správné cestě, když nikde neuhnula z řešení. */
+const onTrack = r => { const way = G.rects[colorAt(r.p[0])].p; return r.p.every((c, i) => !i || Math.abs(way.indexOf(c) - way.indexOf(r.p[i - 1])) === 1); };
 const covered = () => G.placed.every(fine) && G.placed.reduce((s, r) => s + sizeOf(r), 0) === G.W * G.H;
 function celebrate() {
-  G.won = true; cursor = null; pendingHint = -1; draw(); board.className = 'won'; panel(); winTexts();
+  G.won = true; cursor = null; pendingHint = -1; draw(); board.className = G.track === 'dots' ? 'won dotted' : 'won'; panel(); winTexts();
   [523, 659, 784, 1047].forEach((f, i) => tone(f, .1 + i * .11, .35, .12)); buzz([35, 60, 35, 60, 110]);
 }
 function checkWin() {
@@ -365,22 +391,22 @@ function showResult() { // až doběhne ztmavnutí plochy
 }
 function hint() {
   if (!G || G.won || G.auto || G.mode === 'tut') return;
-  const wrong = G.placed.find(p => !G.rects.some(r => same(r, p)));
+  const dots = G.track === 'dots', wrong = G.placed.find(p => dots ? !onTrack(p) : !G.rects.some(r => same(r, p)));
   if (wrong) {
     const e = fieldEl(wrong); e.classList.remove('wrong'); void e.offsetWidth; e.classList.add('wrong');
-    say(t('wrong')); nope(); return;
+    say(t(dots ? 'wrongDots' : 'wrong')); nope(); return;
   }
   if (pendingHint >= 0 && usable()) {
     const r = bare(G.rects[pendingHint]); G.hints++;
     if (!S.tipFree) { refill(); S.tips--; noteHint(); }
     G.go = true;
     if (timed()) { G.sec += HINT_COST; showTime(); }
-    change([...G.placed, r]); if (!G.won) save(); pop(sizeOf(r)); buzz(18); return;
+    change([...G.placed.filter(p => !cross(p, r)), r]); if (!G.won) save(); pop(sizeOf(r)); buzz(18); return;
   }
   const known = {};
   G.rects.forEach((r, i) => { if (G.placed.some(p => same(p, r))) known[i] = r; });
   const step = solver(G).solve(G.W, G.H, G.rects, known).order.find(o => !known[o.i]);
-  refill(); pendingHint = step.i; draw(); say(t(step.round ? 'hintLook' : 'hintOne') + ' ' + (!S.tipFree && !fillsLeft() ? t('hintNone') : !usable() ? t('hintEmpty', { m: tipWait() }) : t('hintFill') + (!timed() ? '' : ' ' + t('hintCost', { n: HINT_COST }))));
+  refill(); pendingHint = step.i; draw(); say(t(dots ? step.round ? 'hintDots' : 'hintDot' : step.round ? 'hintLook' : 'hintOne') + ' ' + (!S.tipFree && !fillsLeft() ? t('hintNone') : !usable() ? t('hintEmpty', { m: tipWait() }) : t(dots ? 'hintDraw' : 'hintFill') + (!timed() ? '' : ' ' + t('hintCost', { n: HINT_COST }))));
 }
 function undo() {
   if (!G || G.won || G.auto || G.mode === 'tut' || !G.history.length) return;
@@ -413,7 +439,10 @@ function tutTry(r) {
 function tutDone() { S.tut = true; save(); G = null; startPath(); }
 
 /* ---------- ovládání ---------- */
-const newDrag = c => ({ ax: c.x, ay: c.y, bx: c.x, by: c.y, p: G.track === 'snake' ? [c.y * G.W + c.x] : null });
+function newDrag(c) {
+  const k = c.y * G.W + c.x, old = G.track === 'dots' && G.placed.find(r => r.p[0] === k || r.p[r.p.length - 1] === k); // za konec čáry se pokračuje
+  return { ax: c.x, ay: c.y, bx: c.x, by: c.y, p: old ? old.p[0] === k ? [...old.p].reverse() : [...old.p] : G.track === 'snake' || G.track === 'dots' ? [k] : null };
+}
 function cellAt(e) {
   const b = board.getBoundingClientRect(), lim = (v, m) => Math.max(0, Math.min(m - 1, Math.floor(v)));
   return { x: lim((e.clientX - b.left) / b.width * G.W, G.W), y: lim((e.clientY - b.top) / b.height * G.H, G.H) };

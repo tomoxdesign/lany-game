@@ -6,7 +6,7 @@
 
 Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na obdélníky tak, aby v každém bylo jediné číslo a to sedělo s počtem políček. Žádné hádání, žádné štěstí, jen ty a tvoje hlava.
 
-**Tři hry v jedné. Skoro 90 000 levelů. Nula reklam.**
+**Čtyři hry v jedné. Skoro 120 000 levelů. Nula reklam.**
 
 **[Stáhnout nejnovější verzi pro Android (APK)](https://github.com/tomoxdesign/lany-game/releases/latest/download/lany-latest.apk)**
 
@@ -24,7 +24,7 @@ Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na o
 
 ## Co hra umí
 
-- **9999 levelů** v každé ze tří her, každý má jediné řešení a jde vyřešit bez hádání
+- **9999 levelů** v každé ze čtyř her, každý má jediné řešení a jde vyřešit bez hádání
 - **Tři obtížnosti:** lehká, střední a těžká, každá s vlastními levely
 - **Hodnocení podle času**, osobní rekordy a korunky za plný počet bodů
 - **Kapitoly po 25 levelech** s vlastní barvou a velkým polem na konci
@@ -45,8 +45,9 @@ Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na o
 
 - **Skrytá čísla:** hraje se jako Lány, ale místo některých čísel je otazník a velikost pole musíš odvodit.
 - **Hadi:** číslo je hlava hada, táhneš od ní přes tolik políček, kolik říká. Stejně dlouzí hadi se nesmí dotýkat stranou a společně zaplní celou plochu.
+- **Tečky:** mřížka plná barevných teček. Všechny tečky jedné barvy spojíš jedním tahem, jen musíš přijít na to, kde začít.
 
-Obě hry mají vlastní levely, poháry i medaile.
+Všechny tři hry mají vlastní levely, poháry i medaile.
 
 ## Síň slávy a tmavý vzhled
 
@@ -60,7 +61,7 @@ Obě hry mají vlastní levely, poháry i medaile.
 | --- | --- |
 | Klasický pohár | každých 25 odehraných levelů |
 | Diamantový pohár | každých 25 levelů na plný počet bodů |
-| Medaile | 1, 10 a 50 levelů a 25 levelů na plný počet, zvlášť pro Skrytá čísla a Hady |
+| Medaile | 1, 10 a 50 levelů a 25 levelů na plný počet, zvlášť pro Skrytá čísla, Hady a Tečky |
 | Odznaky | 12 úkolů, třeba 10 korunek v řadě nebo 7 dní bez nápovědy |
 
 Přehled všech pohárů a medailí je na stránce `docs/pohary.html`.
@@ -81,6 +82,12 @@ Na [webu hry](https://tomoxdesign.github.io/lany-game/) je na mapě a v nastaven
 
 Aplikaci pro Android 8 a novější sestaví příkaz `node android/build.mjs`. Potřebuje Android SDK a Android Studio, hotové APK uloží do složky `android`.
 
+Aplikace se při startu podívá na GitHub, jestli nevyšla novější verze, a nabídne její stažení a instalaci. Nové vydání proto potřebuje:
+
+1. vyšší `VERSION` v souboru `game.js`,
+2. vydání na GitHubu se značkou ve tvaru `v1.7.0`,
+3. přiložený soubor `lany-latest.apk`, podepsaný stejným klíčem.
+
 ## Ovládání
 
 | Akce | Dotyk a myš | Klávesnice |
@@ -97,12 +104,14 @@ Aplikaci pro Android 8 a novější sestaví příkaz `node android/build.mjs`. 
 | `engine.js` | generátor a logický řešitel levelů, obtížnosti |
 | `game.js` | průběh hry, mapa, hodnocení, ukládání |
 | `snakes.js` | generátor a řešitel levelů s hady |
+| `dots.js` | generátor levelů s tečkami |
 | `extras.js` | kapitoly, síň slávy, odznaky, kalendář, sdílení, vzhled, záloha |
 | `cups.js` | kresby pohárů a medailí |
 | `intro.js` | úvodní animace a její zvuk |
 | `i18n.js` | texty; nový jazyk vznikne zkopírováním bloku `en` a překladem |
 | `art.js`, `style.css` | ikony a vzhled |
 | `install.js`, `sw.js`, `manifest.webmanifest`, `icons/` | instalace z prohlížeče a hraní bez internetu; nový soubor hry je potřeba přidat i do seznamu v `sw.js` |
+| `update.js` | aktualizace aplikace pro Android |
 | `admin.js` | panel pro správce |
 | `android/` | aplikace pro Android a její sestavení |
 
@@ -110,7 +119,7 @@ Aplikaci pro Android 8 a novější sestaví příkaz `node android/build.mjs`. 
 
 ## Soukromí
 
-Postup i nastavení zůstávají jen v prohlížeči hráče. Hra nic nikam neodesílá.
+Postup i nastavení zůstávají jen v prohlížeči hráče. Hra nic o hráči nikam neodesílá. Aplikace pro Android se jen při startu zeptá GitHubu na číslo nejnovější verze.
 
 ## Autor a licence
 
