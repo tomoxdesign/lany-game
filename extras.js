@@ -58,20 +58,7 @@ function drawTracks() {
 }
 function pickTrack(k) {
   S.track = k; save(); texts(); home();
-  if (k !== 'main' && !S.seen[k]) { S.seen[k] = 1; save(); showRules(); }
-}
-function showRules() {
-  const k = S.track, W = 4, H = 3, cell = (x, y, w, h, c) => `<rect x="${x + .04}" y="${y + .04}" width="${w - .08}" height="${h - .08}" rx=".08" class="${c}"/>`, num = (x, y, s) => `<text x="${x + .5}" y="${y + .65}">${s}</text>`;
-  let art = ''; for (let i = 0; i < 12; i++) art += cell(i % 4, i >> 2, 1, 1, 'c');
-  if (k === 'snake') {
-    for (const p of [[0, 1, 2, 3, 7], [4, 8, 9], [5, 6, 10, 11]]) art += snakeSvg(p, W, H).replace(/<svg[^>]*>|<\/svg>/g, '') + num(p[0] % 4, p[0] >> 2, p.length);
-  } else if (k === 'dots') {
-    art = [[0, 1, 5, 4, 8, 9], [2, 3, 7, 6, 10, 11]].map((p, i) => `<g class="dots" style="--k:${DOT_COLORS[i]}">${i ? '' : dotSvg(p, W, H).replace(/<svg[^>]*>|<\/svg>/g, '')}${p.map(c => `<circle cx="${c % 4 + .5}" cy="${(c >> 2) + .5}" r=".27"/>`).join('')}</g>`).join('');
-  } else art += cell(0, 0, 2, 2, 'f') + cell(2, 0, 2, 1, 'f') + cell(2, 1, 2, 2, 'f') + cell(0, 2, 2, 1, 'f') + num(0, 1, '?') + num(3, 0, 2) + num(2, 2, 4) + num(1, 2, '?');
-  $('rulesArt').innerHTML = `<svg viewBox="0 0 4 3" aria-hidden="true">${art}</svg>`;
-  $('rulesTitle').textContent = t('tracks')[k];
-  $('rulesText').replaceChildren(...t('rules')[k].map(s => { const e = document.createElement('li'); e.textContent = s; return e; }));
-  $('rules').showModal();
+  if (k !== 'main' && !S.seen[k]) { S.seen[k] = 1; save(); tutorial(); } // poprvé začne tutoriálem
 }
 
 /* ---------- souhrny napříč obtížnostmi ---------- */

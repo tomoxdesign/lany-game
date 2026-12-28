@@ -36,7 +36,7 @@ You'll learn the rules in ten seconds. Stopping takes longer. Split the field in
 - **Share** results and trophies as a picture that never shows the solution
 - Dark mode, play without a timer, vibration and saving your progress to a file
 - Tutorial, undo and automatic saving
-- Czech and English
+- **8 languages:** English, Czech, Slovak, German, Polish, Spanish, French and Italian
 - Touch, mouse and keyboard controls
 
 ## Special rounds
@@ -72,7 +72,7 @@ That's what they all say.
 
 ## Getting started
 
-Open `index.html` in a browser. No server or internet connection is needed. You can switch to English in the settings.
+Open `index.html` in a browser. No server or internet connection is needed. The game follows your browser's language and you can change it in the settings.
 
 ### Installing from the browser
 

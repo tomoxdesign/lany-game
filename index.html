@@ -21,7 +21,7 @@
 
 <main id="onb" class="screen" hidden>
   <div class="logo" aria-label="Lány"></div>
-  <section class="panel" id="stepLang"><h2>Vyber jazyk<br>Choose language</h2><div class="stack" id="langPick"></div></section>
+  <section class="panel" id="stepLang"><h2 data-t="language"></h2><div class="stack"><select class="field-in" id="langPick" data-l="language"></select><button class="btn main big" id="langGo" data-t="goOn"></button></div></section>
   <section class="panel" id="stepAge" hidden><h2 data-t="ageQ"></h2><div class="stack" id="agePick"></div><p class="small" data-t="ageWhy"></p></section>
 </main>
 
@@ -37,7 +37,6 @@
   </div>
   <button class="btn on" id="update" hidden></button>
   <button class="btn" id="install" data-t="install" hidden></button>
-  <div class="foot"><a class="credit" href="https://github.com/tomoxdesign" target="_blank" rel="noopener"><img src="assets/tomoxdesign.png" alt=""><span><span data-t="credit"></span><b>tomoxdesign</b></span></a><span class="version"></span></div>
 </main>
 
 <main id="game" class="screen" hidden>
@@ -59,7 +58,7 @@
 </main>
 
 <dialog id="settings"><h2 data-t="settings"></h2>
-  <h3 data-t="language"></h3><div class="row" id="setLang"></div>
+  <h3 data-t="language"></h3><select class="field-in" id="setLang" data-l="language"></select>
   <h3 data-t="age"></h3><div class="row" id="setAge"></div>
   <h3 data-t="gameWord"></h3><div class="row three"><button class="btn" id="sound"></button><button class="btn" id="vibro"></button><button class="btn" id="timer"></button></div>
   <h3 data-t="look"></h3><div class="row three" id="setTheme"></div>
@@ -81,7 +80,6 @@
 </dialog>
 <dialog id="party" aria-labelledby="partyTitle"><div id="partyArt"></div><p id="partyTitle"></p><h2 id="partyName"></h2><p id="partyText"></p><button class="btn main big" id="partyGo"></button></dialog>
 <dialog id="cal" aria-labelledby="calMonth"><div class="calh"><button class="btn round" id="calPrev" data-l="prevMonth">‹</button><h2 id="calMonth"></h2><button class="btn round" id="calNext" data-l="nextMonth">›</button></div><div id="calGrid"></div><p class="small" id="calInfo"></p><button class="btn on" id="calGo"></button><button class="btn main" data-close data-t="close"></button></dialog>
-<dialog id="rules" aria-labelledby="rulesTitle"><h2 id="rulesTitle"></h2><div id="rulesArt"></div><ul id="rulesText"></ul><button class="btn main big" data-close data-t="gotIt"></button></dialog>
 <dialog id="cupDlg" aria-labelledby="cupTitle"><div id="cupArt"></div><h2 id="cupTitle"></h2><p id="cupText"></p><button class="btn on" id="cupShare" data-t="share"></button><button class="btn" id="cupSet" data-t="shareSet"></button><button class="btn main" data-close data-t="close"></button></dialog>
 <dialog id="shareDlg"><img id="shareImg" alt=""><button class="btn on" id="shareGo" data-t="share"></button><button class="btn" id="shareSave" data-t="saveImg"></button><button class="btn main" data-close data-t="close"></button></dialog>
 <dialog id="updDlg" aria-labelledby="updTitle"><h2 id="updTitle"></h2><p id="updText" aria-live="polite"></p><button class="btn main big" id="updGo" data-t="updGo"></button><button class="btn" data-close data-t="updLater"></button></dialog>

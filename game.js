@@ -1,6 +1,6 @@
 /* Lány – hra od tomoxdesign, https://github.com/tomoxdesign */
 'use strict';
-const VERSION = '1.7.2'; // číslo verze, ukazuje se na mapě a v nastavení
+const VERSION = '1.8.0'; // číslo verze, ukazuje se na mapě a v nastavení
 const $ = id => document.getElementById(id);
 const KEY = 'lany-v1';
 const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false, track: 'main', seen: {}, special: {} }, (() => {
@@ -16,7 +16,8 @@ const save = () => { savePlay(); try { localStorage.setItem(KEY, JSON.stringify(
 const pad = n => String(n).padStart(2, '0');
 const clock = s => (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
 const dayKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-const lang = () => S.lang || ((navigator.language || '').startsWith('cs') ? 'cs' : 'en');
+const deviceLang = (navigator.languages || [navigator.language || '']).map(l => l.slice(0, 2)).find(l => Object.hasOwn(LANGS, l)) || 'en';
+const lang = () => S.lang || deviceLang;
 const t = (k, v = {}) => { let s = LANGS[lang()][k] ?? LANGS.en[k] ?? k; for (const x in v) s = s.replaceAll('{' + x + '}', v[x]); return s; };
 const age = () => S.age || 'adult';
 const pk = () => S.track === 'main' ? age() : S.track + '-' + age(); // klíč postupu: každá hra i obtížnost má vlastní
@@ -78,7 +79,10 @@ function texts() {
   $('agePick').replaceChildren(...AGES.map(a =>
     button('ageb', `${Art.ages[a]}<span><b>${t(a)}</b><small>${t(a + 'S')}</small></span>`, () => { setAge(a); texts(); tutorial(); })));
   $('setAge').replaceChildren(...AGES.map(a => button(a === age() ? 'on' : '', t(a), () => { setAge(a); texts(); if (!G) home(); })));
-  $('setLang').replaceChildren(...Object.keys(LANGS).map(l => button(l === lang() ? 'on' : '', LANGS[l]._name, () => setLang(l))));
+  for (const id of ['setLang', 'langPick']) {
+    if (!$(id).length) $(id).append(...Object.keys(LANGS).map(l => new Option(LANGS[l]._name, l)));
+    $(id).value = lang();
+  }
   $('sizes').replaceChildren(...({ snake: SNAKE_FREE, dots: DOT_FREE }[S.track] || FREE)[age()].map(([W, H, max]) => button('', W + '×' + H, () => { $('sizesDlg').close(); startFree({ W, H, max }); })));
 }
 function setAge(a) { // rozehraná hra se uloží; saves.path patří vždy jen aktuálnímu věku
@@ -124,8 +128,8 @@ function paintMap() {
   for (const [c, e] of shown) if (c < from || c > to) { e.remove(); shown.delete(c); }
   for (let c = from; c <= to; c++) if (!shown.has(c)) { const e = chapterEl(c); shown.set(c, e); box.append(e); }
 }
-function levelZero() { // Lány mají tutoriál, ostatní hry obrázek s pravidly
-  const b = button('', `<b>0</b><small>${t('tutTitle')}</small>`, () => { if (S.track === 'main') tutorial(); else showRules(); });
+function levelZero() { // tutoriál, každá hra má svůj
+  const b = button('', `<b>0</b><small>${t('tutTitle')}</small>`, tutorial);
   b.className = 'node done zero'; b.setAttribute('aria-label', t('level', { n: 0 }) + ', ' + t('tutTitle')); return b;
 }
 function chapterEl(c) {
@@ -171,7 +175,7 @@ const startFree = spec => start('free', spec, rand());
 /* ---------- hra ---------- */
 function start(mode, spec, seed, ref, puzzle) {
   hideResult(); if (G) persist();
-  const track = mode === 'tut' || mode === 'daily' ? 'main' : S.track, p = puzzle || makePuzzle(track, seed, spec);
+  const track = mode === 'daily' ? 'main' : S.track, p = puzzle || makePuzzle(track, seed, spec);
   const slot = mode === 'daily' && ref !== dayKey(new Date()) ? 'late' : mode === 'path' ? pathSlot() : mode, sv = S.saves[slot], old = sv && sv.seed === seed && !puzzle;
   G = { mode, slot, track, calm: S.calm || !!(old && sv.calm), spec, seed, ref, ...p, placed: old ? sv.placed : [], sec: old ? sv.sec : 0, hints: old ? sv.hints : 0, history: [], won: false, step: 0, go: false };
   drag = null; cursor = null; pendingHint = -1; pid = null;
@@ -321,8 +325,8 @@ function change(next) {
 }
 function commit() {
   const r = dragRect(), tap = sizeOf(r) === 1, moved = drag.moved; drag = null;
-  if (G.track === 'dots') { commitDots(r, moved); return; }
   if (G.mode === 'tut') { tutTry(r); return; }
+  if (G.track === 'dots') { commitDots(r, moved); return; }
   const hit = tap && G.placed.find(p => r.p ? p.p.includes(r.p[0]) : inside(p, r.x, r.y));
   if (tap) { if (hit) { change(G.placed.filter(p => p !== hit)); tone(420, 0, .12, .1, .5); } else drawSel(); return; }
   if (G.placed.some(p => same(p, r))) { drawSel(); return; }
@@ -366,7 +370,7 @@ function checkWin() {
   recordWin(); save(); celebrate(); showResult();
 }
 function winTexts() {
-  if (G.mode === 'tut') { $('stars').innerHTML = ''; say(t('tutEnd')); $('next').textContent = t('tutGo'); return; }
+  if (G.mode === 'tut') { $('stars').innerHTML = ''; say(t(TUT[G.track].end)); $('next').textContent = t('tutGo'); return; }
   const kids = !timed(), next = t(G.mode === 'free' ? 'nextFree' : G.mode === 'daily' ? 'toMap' : 'next');
   $('stars').innerHTML = ''; $('next').textContent = $('resNext').textContent = next;
   $('resLevel').textContent = $('title').textContent;
@@ -418,26 +422,33 @@ function undo() {
 }
 
 /* ---------- tutoriál ---------- */
-const TUT = { W: 4, H: 3, rects: [
+const TUT_RECTS = [
   { x: 0, y: 0, w: 2, h: 2, cx: 0, cy: 0, n: 4, crop: 3 }, { x: 2, y: 0, w: 2, h: 1, cx: 3, cy: 0, n: 2, crop: 0 },
-  { x: 2, y: 1, w: 2, h: 2, cx: 2, cy: 2, n: 4, crop: 1 }, { x: 0, y: 2, w: 2, h: 1, cx: 1, cy: 2, n: 2, crop: 4 }] };
-function tutorial() { start('tut', TUT, 0, 0, TUT); tutStep(); }
+  { x: 2, y: 1, w: 2, h: 2, cx: 2, cy: 2, n: 4, crop: 1 }, { x: 0, y: 2, w: 2, h: 1, cx: 1, cy: 2, n: 2, crop: 4 }];
+const tutPaths = list => list.map(p => ({ p, n: p.length, cx: p[0] % 4, cy: p[0] >> 2 }));
+const TUT = { // text = věta ke každému kroku, hands = v kolika krocích ukazuje ruka
+  main: { rects: TUT_RECTS, text: ['tut1', 'tut2', 'tut3', 'tut4'], hands: 2, end: 'tutEnd' },
+  hidden: { rects: TUT_RECTS.map((r, i) => i > 1 ? { ...r, q: true } : r), text: ['tut1', 'tut2', 'tutH3', 'tutH4'], hands: 3, end: 'tutEnd' },
+  snake: { rects: tutPaths([[0, 1, 2, 3, 7], [4, 8, 9], [5, 6, 10, 11]]), text: ['tutS1', 'tutS2', 'tutS3'], hands: 2, end: 'tutEndS' },
+  dots: { rects: tutPaths([[7, 11, 10, 9], [3, 2, 6, 5, 1, 0, 4, 8]]), text: ['tutD1', 'tutD2'], hands: 1, end: 'tutEndD' }
+};
+function tutorial() { const p = { W: 4, H: 3, rects: TUT[S.track].rects }; start('tut', p, 0, 0, p); tutStep(); }
 function tutStep() {
   if (G.won) { winTexts(); return; }
-  pendingHint = G.step; say(t('tut' + (G.step + 1))); draw(); hand();
+  pendingHint = G.step; say(t(TUT[G.track].text[G.step])); draw(); hand();
 }
 function hand() {
   $('hand')?.remove();
-  if (G.won || G.step > 1) return;
+  if (G.won || G.step >= TUT[G.track].hands) return;
   const r = G.rects[G.step], e = div(''); e.id = 'hand'; e.innerHTML = Art.icons.hand; board.append(e);
-  const at = (x, y) => `translate(${(x + .5) * size - 22}px,${(y + .5) * size - 6}px)`, a = at(r.x, r.y), b = at(r.x + r.w - 1, r.y + r.h - 1);
+  const at = (x, y) => `translate(${(x + .5) * size - 22}px,${(y + .5) * size - 6}px)`, way = r.p ? r.p.map(c => at(c % G.W, Math.floor(c / G.W))) : [at(r.x, r.y), at(r.x + r.w - 1, r.y + r.h - 1)], a = way[0], b = way[way.length - 1];
   e.style.transform = b;
-  e.animate([{ transform: a, opacity: 0 }, { transform: a, opacity: 1, offset: .15 }, { transform: b, opacity: 1, offset: .7 }, { transform: b, opacity: 0 }], { duration: 1900, iterations: Infinity, easing: 'ease-in-out' });
+  e.animate([{ transform: a, opacity: 0 }, ...way.map((transform, i) => ({ transform, opacity: 1, offset: .15 + .6 * i / (way.length - 1) })), { transform: b, opacity: 0 }], { duration: 1300 + way.length * 300, iterations: Infinity, easing: r.p ? 'linear' : 'ease-in-out' });
 }
 function tutTry(r) {
   const goal = G.rects[G.step];
-  if (!same(r, goal)) { say(t('tutNo', { n: goal.n })); nope(); draw(); return; }
-  G.placed = [...G.placed, r]; G.step++; pop(r.w * r.h);
+  if (!same(r, goal)) { say(goal.p || goal.q ? t('tutAgain') : t('tutNo', { n: goal.n })); nope(); draw(); return; }
+  G.placed = [...G.placed, bare(goal)]; G.step++; pop(sizeOf(goal));
   if (covered()) { S.tut = true; save(); $('hand')?.remove(); celebrate(); } else { tutStep(); }
 }
 function tutDone() { S.tut = true; save(); G = null; startPath(); }
@@ -528,9 +539,8 @@ $('map').addEventListener('scroll', paintMap, { passive: true }); new ResizeObse
 initExtras();
 document.querySelectorAll('.logo').forEach(l => { l.innerHTML = '<i></i>lány'; });
 $('gear').innerHTML = $('gear2').innerHTML = Art.icons.gear; $('back').innerHTML = Art.icons.home;
-$('langPick').replaceChildren(...Object.keys(LANGS).map((l, i) => button('big', LANGS[l]._name, () => {
-  setLang(l); $('stepLang').hidden = true; $('stepAge').hidden = false;
-})));
+$('setLang').onchange = $('langPick').onchange = e => setLang(e.target.value);
+$('langGo').onclick = () => { setLang($('langPick').value); $('stepLang').hidden = true; $('stepAge').hidden = false; };
 texts();
 if (!S.lang || !S.age) { show('onb'); if (S.lang) { $('stepLang').hidden = true; $('stepAge').hidden = false; } }
 else if (!S.tut) tutorial(); else home();

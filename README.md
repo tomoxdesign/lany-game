@@ -34,7 +34,7 @@ Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na o
 - **Sdílení** výsledků a pohárů obrázkem, řešení na něm není vidět
 - Tmavý vzhled, hra bez časomíry, vibrace a záloha postupu do souboru
 - Tutoriál, krok zpět a automatické ukládání
-- Čeština a angličtina
+- **8 jazyků:** čeština, slovenština, angličtina, němčina, polština, španělština, francouzština a italština
 - Ovládání dotykem, myší i klávesnicí
 
 ## Speciální kola
