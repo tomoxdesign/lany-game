@@ -8,6 +8,8 @@ You'll learn the rules in ten seconds. Stopping takes longer. Split the field in
 
 **Three games in one. Almost 90,000 levels. Zero ads.**
 
+**[Download the latest Android version (APK)](https://github.com/tomoxdesign/lany-game/releases/latest/download/lany-latest.apk)**
+
 *Lány* is Czech for "fields", the kind you plough.
 
 ![Level map, a field in progress and the result on a phone](docs/en/preview.png)

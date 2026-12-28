@@ -8,6 +8,8 @@ Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na o
 
 **Tři hry v jedné. Skoro 90 000 levelů. Nula reklam.**
 
+**[Stáhnout nejnovější verzi pro Android (APK)](https://github.com/tomoxdesign/lany-game/releases/latest/download/lany-latest.apk)**
+
 ![Mapa levelů, rozehrané pole a výsledek na telefonu](docs/nahled.png)
 
 ## Proč si zahrát

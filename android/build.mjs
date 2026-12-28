@@ -2,7 +2,7 @@
 // Potřebuje jen Android Studio (kvůli Javě) a Android SDK. Gradle ani internet nepotřebuje.
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -57,4 +57,5 @@ if (!existsSync(store)) {
 }
 java('-jar', join(tools, 'lib/apksigner.jar'), 'sign', '--ks', store, '--ks-pass', 'file:' + pass, '--v4-signing-enabled', 'false', '--out', final, aligned);
 java('-jar', join(tools, 'lib/apksigner.jar'), 'verify', '--print-certs', final);
+copyFileSync(final, join(here, 'lany-latest.apk')); // stálý název pro vydání na GitHubu, vede na něj odkaz v README
 console.log(`\nHotovo: ${final}`);
