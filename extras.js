@@ -10,26 +10,72 @@ const chapterColor = c => CH_COLORS[(c - 1) % CH_COLORS.length];
 const chapterName = c => t('chapters')[(c - 1) % CH_COLORS.length];
 const BOSS_TIPS = 3; // nápovědy za velké pole
 function specOf(n, a = age()) {
+  if (S.track === 'snake') {
+    const q = SNAKE_STEPS[a], f = q.steps.find(e => n <= e[0]), [W, H, max] = f ? f.slice(1) : [...q.loop[n % q.loop.length], q.max];
+    return isBoss(n) ? { W: Math.min(8, W + 1), H: Math.min(10, H + 1), max } : { W, H, max };
+  }
   const s = Engine.levelSpec(n, a); if (!isBoss(n)) return s;
   const d = a === 'kids' ? 1 : 2;
   return { W: Math.min(12, s.W + d), H: Math.min(18, s.H + d), max: s.max + d * 2 };
 }
-const levelTitle = n => t(isBoss(n) ? 'boss' : 'level', { n });
+const levelTitle = n => S.track === 'main' ? t(isBoss(n) ? 'boss' : 'level', { n }) : t('tracks')[S.track] + ' ' + n;
 const tint = color => document.documentElement.style.setProperty('--amber', color || CH_COLORS[0]);
 
-/* ---------- souhrny napříč věkovými skupinami ---------- */
-const allStars = () => Object.values(S.stars);
-const crownCount = () => allStars().reduce((s, o) => s + Object.values(o).filter(v => v === 3).length, 0);
-const doneCount = () => allStars().reduce((s, o) => s + Object.keys(o).length, 0); // odehrané levely bez ohledu na body
-const cupCount = dia => Math.floor((dia ? crownCount() : doneCount()) / Cups.each); // klasické za odehrané, diamantové za plný počet
-const cupText = (i, dia) => t(dia ? 'diaFor' : 'cupFor', { n: (i + 1) * Cups.each });
+/* ---------- speciální kola: skrytá čísla a hadi, každá hra má vlastní levely, poháry a medaile ---------- */
+const TRACKS = ['main', 'hidden', 'snake'];
+const SNAKE_STEPS = { // jako TRACKS v engine.js: [do levelu, šířka, výška, nejdelší had]
+  kids: { steps: [[6, 4, 4, 4], [24, 4, 5, 5]], loop: [[5, 5], [4, 6], [5, 6]], max: 5 },
+  teen: { steps: [[6, 4, 5, 5], [24, 5, 5, 5], [60, 5, 6, 6]], loop: [[6, 6], [5, 7], [6, 7]], max: 6 },
+  adult: { steps: [[6, 5, 5, 5], [24, 5, 6, 6], [60, 6, 7, 6]], loop: [[6, 8], [7, 8], [6, 7], [7, 7], [8, 9]], max: 7 } };
+const SNAKE_FREE = { kids: [[4, 4, 4], [4, 5, 5], [5, 5, 5], [5, 6, 5]], teen: [[5, 5, 5], [5, 6, 6], [6, 6, 6], [6, 7, 6]], adult: [[5, 6, 6], [6, 7, 6], [7, 8, 7], [8, 9, 7], [8, 10, 7]] };
+const HIDE = { kids: .25, teen: .35, adult: .45 }; // jaká část čísel se schová
+const solver = g => g.track === 'snake' ? Snakes : Engine;
+function makePuzzle(track, seed, { W, H, max }) {
+  if (track === 'snake') return Snakes.generate(seed, W, H, max);
+  const p = Engine.generate(seed, W, H, max);
+  return track === 'hidden' ? Engine.hide(p, seed, HIDE[age()]) : p;
+}
+function snakeSvg(p, W, H) {
+  const xy = c => [c % W + .5, Math.floor(c / W) + .5], [x, y] = xy(p[0]), [nx, ny] = p.length > 1 ? xy(p[1]) : [x - 1, y], dx = x - nx, dy = y - ny;
+  const line = cls => `<polyline class="${cls}" points="${p.map(c => xy(c).join()).join(' ')}"/><circle class="${cls}" cx="${x}" cy="${y}" r=".08"/>`;
+  const eye = s => `<circle class="e" cx="${x + dx * .29 + dy * s}" cy="${y + dy * .29 + dx * s}" r=".055"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path class="tongue" d="M${x + dx * .38} ${y + dy * .38}l${dx * .2} ${dy * .2}"/>${line('o')}${line('i')}${eye(.17)}${eye(-.17)}</svg>`;
+}
+function drawTracks() {
+  $('tracks').replaceChildren(...TRACKS.map(k => { const b = button(k === S.track ? 'on' : '', t('tracks')[k], () => pickTrack(k)); b.setAttribute('aria-pressed', k === S.track); return b; }));
+}
+function pickTrack(k) {
+  S.track = k; save(); texts(); home();
+  if (k !== 'main' && !S.seen[k]) { S.seen[k] = 1; save(); showRules(); }
+}
+function showRules() {
+  const k = S.track, W = 4, H = 3, cell = (x, y, w, h, c) => `<rect x="${x + .04}" y="${y + .04}" width="${w - .08}" height="${h - .08}" rx=".08" class="${c}"/>`, num = (x, y, s) => `<text x="${x + .5}" y="${y + .65}">${s}</text>`;
+  let art = ''; for (let i = 0; i < 12; i++) art += cell(i % 4, i >> 2, 1, 1, 'c');
+  if (k === 'snake') {
+    for (const p of [[0, 1, 2, 3, 7], [4, 8, 9], [5, 6, 10, 11]]) art += snakeSvg(p, W, H).replace(/<svg[^>]*>|<\/svg>/g, '') + num(p[0] % 4, p[0] >> 2, p.length);
+  } else art += cell(0, 0, 2, 2, 'f') + cell(2, 0, 2, 1, 'f') + cell(2, 1, 2, 2, 'f') + cell(0, 2, 2, 1, 'f') + num(0, 1, '?') + num(3, 0, 2) + num(2, 2, 4) + num(1, 2, '?');
+  $('rulesArt').innerHTML = `<svg viewBox="0 0 4 3" aria-hidden="true">${art}</svg>`;
+  $('rulesTitle').textContent = t('tracks')[k];
+  $('rulesText').replaceChildren(...t('rules')[k].map(s => { const e = document.createElement('li'); e.textContent = s; return e; }));
+  $('rules').showModal();
+}
+
+/* ---------- souhrny napříč obtížnostmi ---------- */
+const trackOf = key => key.includes('-') ? key.split('-')[0] : 'main';
+const allStars = tr => Object.entries(S.stars).filter(([k]) => !tr || trackOf(k) === tr).map(e => e[1]);
+const crownCount = tr => allStars(tr).reduce((s, o) => s + Object.values(o).filter(v => v === 3).length, 0);
+const doneCount = tr => allStars(tr).reduce((s, o) => s + Object.keys(o).length, 0); // odehrané levely bez ohledu na body
+const cupCount = (dia, tr) => Math.floor((dia ? crownCount(tr) : doneCount(tr)) / Cups.each);
+const cupTotal = () => TRACKS.reduce((s, tr) => s + cupCount(false, tr) + cupCount(true, tr), 0);
+const cupStore = tr => tr === 'main' ? S : (S.special[tr] ||= { cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {} }); // klasické za odehrané, diamantové za plný počet
+const cupText = (i, dia, tr = 'main') => (tr === 'main' ? '' : t('tracks')[tr] + '. ') + t(dia ? 'diaFor' : 'cupFor', { n: (i + 1) * Cups.each });
 const bossCount = () => allStars().reduce((s, o) => s + Object.keys(o).filter(n => isBoss(+n)).length, 0);
 function bestChapter() { // nejvíc korunek v jedné kapitole
   let best = 0;
   for (const o of allStars()) { const c = {}; for (const n in o) if (o[n] === 3) best = Math.max(best, c[chapterOf(+n)] = (c[chapterOf(+n)] || 0) + 1); }
   return best;
 }
-const cupName = i => t('cupNames')[i % Cups.kinds] + (i >= Cups.kinds ? ' ' + (Math.floor(i / Cups.kinds) + 1) : '');
+const cupName = (i, tr = 'main') => { const l = t('cupNames')[tr]; return l[i % l.length] + (i >= l.length ? ' ' + (Math.floor(i / l.length) + 1) : ''); };
 const showDay = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(lang(), { day: 'numeric', month: 'numeric', year: 'numeric' }); };
 
 /* ---------- odznaky ---------- */
@@ -38,7 +84,13 @@ const BADGES = [ // id, ikona, cíl, současná hodnota
   ['first', 'star', 1, () => S.solved], ['s100', 'grid', 100, () => S.solved], ['s500', 'grid', 500, () => S.solved],
   ['crowns10', 'crown', 10, () => st('bestCrown')], ['chapter', 'crown', CH, bestChapter], ['clean7', 'bulb', 7, () => st('bestClean')],
   ['streak7', 'cal', 7, () => st('bestStreak')], ['streak30', 'cal', 30, () => st('bestStreak')],
-  ['boss1', 'flag', 1, bossCount], ['boss10', 'flag', 10, bossCount], ['fast', 'bolt', 1, () => st('fast')], ['giant', 'grid', 1, () => st('big')]];
+  ['boss1', 'flag', 1, bossCount], ['boss10', 'flag', 10, bossCount], ['fast', 'bolt', 1, () => st('fast')], ['giant', 'grid', 1, () => st('big')],
+  // medaile za speciální kola: bronz, stříbro, zlato a diamant
+  ...['hidden', 'snake'].flatMap(tr => [[1, doneCount], [10, doneCount], [50, doneCount], [25, crownCount]].map(([goal, count], m) => [tr + m, 'medal', goal, () => count(tr), tr, m]))];
+function badgeText(id) {
+  const m = /^(hidden|snake)(\d)$/.exec(id); if (!m) return t('badges')[id];
+  return [t('tracks')[m[1]] + ': ' + t('medals')[m[2]][0], t('medals')[m[2]][1]];
+}
 function checkBadges() {
   const fresh = BADGES.filter(([id, , goal, val]) => !S.badges[id] && val() >= goal).map(b => b[0]);
   for (const id of fresh) S.badges[id] = dayKey(new Date());
@@ -59,13 +111,13 @@ function recordWin() {
   if (G.W * G.H >= 130) s.big = 1;
   if (G.gift) G.news.push(['bulb', t('gift', { n: G.gift })]);
   if (G.mode === 'path' && isBoss(G.ref)) G.party.push({ chapter: chapterOf(G.ref) });
-  for (const [dia, seen, days] of [[false, 'wonSeen', 'wonDays'], [true, 'cupSeen', 'cupDays']]) {
-    const have = cupCount(dia);
-    if (have > S[seen]) { for (let i = S[seen]; i < have; i++) S[days][i] = today; G.party.push({ cup: have - 1, dia }); }
-    S[seen] = have;
+  for (const track of TRACKS) for (const [dia, seen, days] of [[false, 'wonSeen', 'wonDays'], [true, 'cupSeen', 'cupDays']]) {
+    const have = cupCount(dia, track), box = cupStore(track);
+    if (have > box[seen]) { for (let i = box[seen]; i < have; i++) box[days][i] = today; G.party.push({ cup: have - 1, dia, track }); }
+    box[seen] = have;
   }
-  const fresh = checkBadges();
-  fresh.slice(0, 2).forEach(id => G.news.push(['medal', t('newBadge', { b: t('badges')[id][0] })]));
+  const special = id => /^(hidden|snake)\d$/.test(id), fresh = checkBadges().sort((a, b) => special(b) - special(a)); // medaile napřed
+  fresh.slice(0, 2).forEach(id => G.news.push(['medal', t(special(id) ? 'newMedal' : 'newBadge', { b: badgeText(id)[0] })]));
   if (fresh.length > 2) G.news.push(['medal', t('moreBadges', { n: fresh.length - 2 })]);
 }
 
@@ -84,10 +136,10 @@ function party(list, done) {
   const p = list[0], dlg = $('party');
   if (!p) { done(); return; }
   const c = p.chapter;
-  $('partyArt').innerHTML = c ? `<div class="chbig" style="--amber:${chapterColor(c)}"><b>${c}</b></div>` : Cups.svg(p.cup, p.dia);
+  $('partyArt').innerHTML = c ? `<div class="chbig" style="--amber:${chapterColor(c)}"><b>${c}</b></div>` : Cups.svg(p.cup, p.dia, false, p.track);
   $('partyTitle').textContent = c ? t('chapterDone') : t(p.dia ? 'newDia' : 'newCup');
-  $('partyName').textContent = c ? chapterName(c) : cupName(p.cup);
-  $('partyText').textContent = c ? t('chapterNext', { n: c + 1, name: chapterName(c + 1) }) : cupText(p.cup, p.dia);
+  $('partyName').textContent = c ? chapterName(c) : cupName(p.cup, p.track);
+  $('partyText').textContent = c ? t('chapterNext', { n: c + 1, name: chapterName(c + 1) }) : cupText(p.cup, p.dia, p.track);
   $('partyGo').textContent = t('goOn');
   dlg.onclose = () => { dlg.querySelectorAll('.conf').forEach(e => e.remove()); party(list.slice(1), done); };
   dlg.showModal(); confetti(dlg); buzz([40, 60, 40, 60, 160]);
@@ -95,20 +147,22 @@ function party(list, done) {
 }
 
 /* ---------- síň slávy ---------- */
-let roomTab = 'cups', roomEye = null;
-function room(tab = roomTab) {
+let roomTab = 'cups', roomEye = null, roomTrack = 'main';
+function room(tab = roomTab, tr = roomTrack) {
+  roomTrack = tr; $('roomTracks').hidden = tab !== 'cups';
+  $('roomTracks').replaceChildren(...TRACKS.map(k => { const b = button(k === tr ? 'on' : '', t('tracks')[k], () => room('cups', k)); b.setAttribute('aria-pressed', k === tr); return b; }));
   roomTab = tab; show('room');
   document.querySelectorAll('#tabs .btn').forEach(b => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-pressed', b.dataset.tab === tab); });
   const box = $('roomBody'); box.className = tab;
   if (tab === 'cups') {
     // na poličce jsou dvě dvojice: klasický pohár a vedle něj tentýž diamantový
-    const have = [cupCount(), cupCount(true)], next = [doneCount() % Cups.each, crownCount() % Cups.each], shelves = Math.max(4, Math.floor(have[0] / 2) + 2);
+    const have = [cupCount(false, tr), cupCount(true, tr)], next = [doneCount(tr) % Cups.each, crownCount(tr) % Cups.each], shelves = Math.max(4, Math.floor(have[0] / 2) + 2);
     const fill = (shelf, r) => {
       for (let k = r * 4; k < r * 4 + 4; k++) {
         const i = k >> 1, d = k % 2, got = i < have[d], b = document.createElement('button'); b.className = 'slot';
-        b.innerHTML = Cups.svg(i, !!d, !got) + (i === have[d] ? `<span>${next[d]}/${Cups.each}</span>` : '');
-        b.disabled = !got; b.setAttribute('aria-label', got ? cupName(i) + (d ? ', ' + t('diaWord') : '') : i === have[d] ? t(d ? 'nextDia' : 'nextCup', { n: next[d], m: Cups.each }) : t('emptySlot'));
-        b.onclick = () => cupDetail(i, !!d); shelf.append(b);
+        b.innerHTML = Cups.svg(i, !!d, !got, tr) + (i === have[d] ? `<span>${next[d]}/${Cups.each}</span>` : '');
+        b.disabled = !got; b.setAttribute('aria-label', got ? cupName(i, tr) + (d ? ', ' + t('diaWord') : '') : i === have[d] ? t(d ? 'nextDia' : 'nextCup', { n: next[d], m: Cups.each }) : t('emptySlot'));
+        b.onclick = () => cupDetail(i, !!d, tr); shelf.append(b);
       }
     };
     // poháry se kreslí, až když je polička blízko výřezu
@@ -119,13 +173,13 @@ function room(tab = roomTab) {
     list.slice(1).forEach(e => roomEye.observe(e));
     const p = document.createElement('p'); p.className = 'small'; p.textContent = t('cupRule', { n: Cups.each }); box.prepend(p);
     if (have[0]) p.after(button('', Art.icons.share + `<span>${t('shareAll')}</span>`, () => {
-      const all = []; for (let i = 0; i < have[0]; i++) { all.push([i, false]); if (i < have[1]) all.push([i, true]); }
-      openShare({ cups: all.slice(-20), title: t('allShare'), name: t('allFor', { n: have[0], d: have[1] }), line: '' });
+      const all = []; for (let i = 0; i < have[0]; i++) { all.push([i, false, false, tr]); if (i < have[1]) all.push([i, true, false, tr]); }
+      openShare({ cups: all.slice(-20), title: t('allShare') + (tr === 'main' ? '' : ': ' + t('tracks')[tr]), name: t('allFor', { n: have[0], d: have[1] }), line: '' });
     }));
   } else if (tab === 'badges') {
-    box.replaceChildren(...BADGES.map(([id, icon, goal, val]) => {
-      const got = S.badges[id], v = got ? goal : Math.min(goal, val()), e = div('badge' + (got ? ' got' : '')), [name, text] = t('badges')[id];
-      e.innerHTML = `<span class="tile">${Art.icons[icon]}</span><span><b></b><small></small>${got ? '' : `<i class="prog"><i style="width:${v / goal * 100}%"></i></i>`}</span><em></em>`;
+    box.replaceChildren(...BADGES.map(([id, icon, goal, val, special, metal]) => {
+      const got = S.badges[id], v = got ? goal : Math.min(goal, val()), e = div('badge' + (got ? ' got' : '')), [name, text] = badgeText(id);
+      e.innerHTML = `<span class="${special ? 'medal' : 'tile'}">${special ? Cups.medal(special, metal, !got) : Art.icons[icon]}</span><span><b></b><small></small>${got ? '' : `<i class="prog"><i style="width:${v / goal * 100}%"></i></i>`}</span><em></em>`;
       e.querySelector('b').textContent = name; e.querySelector('small').textContent = text; e.querySelector('em').textContent = got ? showDay(got) : v + '/' + goal;
       return e;
     }));
@@ -134,16 +188,16 @@ function room(tab = roomTab) {
     const rows = { sSolved: S.solved, sLevels: doneCount(), sCrowns: crownCount(), sTime: (h ? h + ' h ' : '') + m + ' min', sNoHint: st('nohint'), sHints: st('hints'), sDays: days, sStreak: streak(), sBest: Math.max(st('bestStreak'), streak()), sRun: st('bestCrown') };
     box.replaceChildren(...Object.entries(rows).map(([k, v]) => { const e = div('stat'); e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = v; e.lastChild.textContent = t(k); return e; }));
   }
-  const newest = tab === 'cups' ? Math.floor(cupCount() / 2) : 0; // u velké sbírky rovnou k nejnovějším
+  const newest = tab === 'cups' ? Math.floor(cupCount(false, tr) / 2) : 0; // u velké sbírky rovnou k nejnovějším
   box.scrollTop = newest > 3 ? box.querySelectorAll('.shelf')[newest].offsetTop - box.offsetTop - box.clientHeight / 2 : 0;
 }
-function cupDetail(i, dia) {
-  const day = (dia ? S.cupDays : S.wonDays)[i], both = i < cupCount(true) && i < cupCount();
-  $('cupArt').innerHTML = Cups.svg(i, dia); $('cupTitle').textContent = cupName(i);
-  $('cupText').textContent = cupText(i, dia) + (day ? ' ' + t('since', { d: showDay(day) }) : '');
-  $('cupShare').onclick = () => openShare({ cups: [[i, dia]], title: t(dia ? 'diaShare' : 'cupShare'), name: cupName(i), line: cupText(i, dia) });
+function cupDetail(i, dia, tr = 'main') {
+  const box = cupStore(tr), day = (dia ? box.cupDays : box.wonDays)[i], both = i < cupCount(true, tr) && i < cupCount(false, tr);
+  $('cupArt').innerHTML = Cups.svg(i, dia, false, tr); $('cupTitle').textContent = cupName(i, tr);
+  $('cupText').textContent = cupText(i, dia, tr) + (day ? ' ' + t('since', { d: showDay(day) }) : '');
+  $('cupShare').onclick = () => openShare({ cups: [[i, dia, false, tr]], title: t(dia ? 'diaShare' : 'cupShare'), name: cupName(i, tr), line: cupText(i, dia, tr) });
   $('cupSet').hidden = !both;
-  $('cupSet').onclick = () => openShare({ cups: [[i, false], [i, true]], title: t('setShare'), name: cupName(i), line: t('setFor', { n: (i + 1) * Cups.each }) });
+  $('cupSet').onclick = () => openShare({ cups: [[i, false, false, tr], [i, true, false, tr]], title: t('setShare'), name: cupName(i, tr), line: t('setFor', { n: (i + 1) * Cups.each }) });
   $('cupDlg').showModal();
 }
 
@@ -198,7 +252,7 @@ async function shareCard(what) {
     const g = what.game, q = Math.min(880 / g.W, 660 / g.H, 130), x0 = 540 - q * g.W / 2, y0 = 640 - q * g.H / 2, gap = q * .035;
     for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) shape(x0 + x * q + gap, y0 + y * q + gap, q - 2 * gap, q - 2 * gap, 5, '#ececec', 5);
     for (const r of g.rects) { // jen zadání, řešení se neprozrazuje
-      text(String(r.n), x0 + (r.cx + .5) * q, y0 + (r.cy + .5) * q + q * .15, q * .42, 600, 'center');
+      text(String(clueText(r)), x0 + (r.cx + .5) * q, y0 + (r.cy + .5) * q + q * .15, q * .42, 600, 'center');
     }
     const title = what.title, timeTxt = what.timed ? clock(g.sec) : t(g.hints ? 'calmDone' : 'calmClean');
     text(title, 60, 226, 58, 600);
@@ -230,9 +284,11 @@ function cleanSave(d) { // z cizího souboru se převezmou jen známé a správn
   const obj = o => o && typeof o === 'object' && !Array.isArray(o) ? o : {};
   const num = (v, lo, hi, def) => typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v))) : def;
   const map = (o, key, fix) => Object.fromEntries(Object.entries(obj(o)).filter(([k]) => key.test(k)).map(([k, v]) => [k, fix(v)]).filter(e => e[1] !== undefined));
-  const byAge = (o, fix) => Object.fromEntries(AGES.filter(a => obj(o)[a] !== undefined).map(a => [a, fix(obj(o)[a])]));
+  const byAge = (o, fix) => Object.fromEntries(TRACKS.flatMap(k => AGES.map(a => k === 'main' ? a : k + '-' + a)).filter(a => obj(o)[a] !== undefined).map(a => [a, fix(obj(o)[a])]));
   const N = /^[1-9]\d{0,3}$/, day = v => typeof v === 'string' && DAY.test(v) ? v : undefined, sec = v => num(v, 0, 1e7), stat = obj(d.stat);
+  const cups = o => ({ cupSeen: num(obj(o).cupSeen, 0, 1e4, 0), cupDays: map(obj(o).cupDays, /^\d{1,4}$/, day), wonSeen: num(obj(o).wonSeen, 0, 1e4, 0), wonDays: map(obj(o).wonDays, /^\d{1,4}$/, day) });
   return {
+    track: TRACKS.includes(d.track) ? d.track : 'main', seen: { hidden: +!!obj(d.seen).hidden, snake: +!!obj(d.seen).snake }, special: { hidden: cups(obj(d.special).hidden), snake: cups(obj(d.special).snake) },
     lang: Object.hasOwn(LANGS, d.lang) ? d.lang : null, age: AGES.includes(d.age) ? d.age : null, tut: !!d.tut,
     levels: byAge(d.levels, v => num(v, 1, MAX_LEVEL + 1, 1)), stars: byAge(d.stars, o => map(o, N, v => num(v, 1, 3))), times: byAge(d.times, o => map(o, N, sec)),
     solved: num(d.solved, 0, 1e6, 0), sound: d.sound !== false, vibro: d.vibro !== false, calm: !!d.calm, theme: ['auto', 'light', 'dark'].includes(d.theme) ? d.theme : 'auto',

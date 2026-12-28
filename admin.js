@@ -54,14 +54,14 @@
   /* ---------- změny postupu ---------- */
   function setDone(n) { // hotové jsou levely 1 až n
     n = Math.max(0, Math.min(MAX, n)); home();
-    const st = S.stars[age()] ||= {}, tm = S.times[age()] ||= {};
+    const st = S.stars[pk()] ||= {}, tm = S.times[pk()] ||= {};
     for (let i = 1; i <= n; i++) st[i] ||= 3;
     for (const o of [st, tm]) for (const i in o) if (i > n) delete o[i];
-    S.levels[age()] = n + 1; delete S.saves.path; save(); home();
+    S.levels[pk()] = n + 1; delete S.saves[pathSlot()]; save(); home();
   }
   function write(n, p) { // zapíše body bez hraní
     if (n >= level()) setDone(n);
-    S.stars[age()][n] = p; delete (S.times[age()] ||= {})[n]; save(); home();
+    S.stars[pk()][n] = p; delete (S.times[pk()] ||= {})[n]; save(); home();
   }
   function setStreak(n) {
     n = Math.max(0, Math.min(365, n)); S.days = {};
@@ -81,20 +81,21 @@
     const right = r => g.rects.some(q => same(q, r));
     if (!g.placed.every(right)) { change(g.placed.filter(right)); await wait(250); if (!live()) return; }
     say('');
-    const order = Engine.solve(g.W, g.H, g.rects, {}).order.map(o => g.rects[o.i]).filter(r => !g.placed.some(q => same(q, r)));
+    const order = solver(g).solve(g.W, g.H, g.rects, {}).order.map(o => g.rects[o.i]).filter(r => !g.placed.some(q => same(q, r)));
     const slot = Math.max(170, Math.min(620, 9000 / order.length)); // celé nejdéle asi 10 sekund
     const ghost = document.createElement('div'); ghost.id = 'ghost'; ghost.innerHTML = Art.icons.crown; board.append(ghost);
     const to = (x, y, ms) => { ghost.style.transition = `transform ${ms}ms ease-in-out`; ghost.style.transform = `translate(${(x + .5) * size - 20}px,${(y + .5) * size - 20}px)`; };
-    to(order[0].x, order[0].y, 0);
+    const cellsOf = r => r.p ? r.p.map(c => [c % g.W, Math.floor(c / g.W)]) : Array.from({ length: Math.max(r.w, r.h) }, (_, k) => [r.x + Math.min(r.w - 1, k), r.y + Math.min(r.h - 1, k)]);
+    to(...cellsOf(order[0])[0], 0);
     for (let i = 0; i < order.length; i++) {
-      const { x, y, w, h } = order[i], ex = x + w - 1, ey = y + h - 1;
+      const way = cellsOf(order[i]), [x, y] = way[0], snake = !!order[i].p;
       if (!still) {
         to(x, y, slot * .35); await wait(slot * .4); if (!live()) return;
-        drag = { ax: x, ay: y, bx: x, by: y }; drawSel(); to(ex, ey, slot * .4);
-        const steps = Math.max(w, h);
+        drag = newDrag({ x, y }); drawSel(); if (!snake) to(...way[way.length - 1], slot * .4);
+        const steps = way.length;
         for (let k = 1; k < steps; k++) {
           await wait(slot * .4 / steps); if (!live()) return;
-          drag.bx = Math.min(ex, x + k); drag.by = Math.min(ey, y + k); drawSel();
+          [drag.bx, drag.by] = way[k]; if (snake) { trail(...way[k]); to(...way[k], slot * .4 / steps); } drawSel();
         }
         await wait(slot * .2); if (!live()) return;
       }
@@ -103,10 +104,10 @@
         const goal = goalOf(g); ghost.remove();
         g.hints = timed() ? g.hints : [0, 3, 1, 0][p];
         g.sec = Math.round(goal * [0, 2.5, 1.5, .6][p]);
-        if (g.mode === 'path' || g.mode === 'replay') { delete (S.stars[age()] || {})[g.ref]; delete (S.times[age()] || {})[g.ref]; }
+        if (g.mode === 'path' || g.mode === 'replay') { delete (S.stars[pk()] || {})[g.ref]; delete (S.times[pk()] || {})[g.ref]; }
       }
       const note = 392 * 2 ** (i / order.length); tone(note, 0, .16, .12, 1.5); tone(note * 2, .05, .12, .04, 1.2);
-      change([...g.placed, { x, y, w, h }]);
+      change([...g.placed, bare(order[i])]);
     }
   }
 
@@ -130,6 +131,7 @@
     const chips = el('div', 'arow three', ...[1, 2, 3].map(p => btn(p + (p === 1 ? ' bod' : ' body'), () => { points = p; draw2(); }, points === p ? 'on' : '')));
     const top = dlg.scrollTop;
     body.replaceChildren(
+      head('Hra'), el('div', 'arow three', ...TRACKS.map(k => btn(t('tracks')[k], () => { home(); S.track = k; save(); texts(); home(); pick = level(); sure = ''; draw2(); }, S.track === k ? 'on' : ''))),
       head('Dohrát na'), chips,
       ...(playing ? [act(`Dohrát rozehrané: ${$('title').textContent}`, () => autoplay(points), 'main')] : []),
       stepper('Level', pick, 1, MAX, v => { pick = v; }),
@@ -145,10 +147,10 @@
       el('p', 'small', wait),
       head('Oslavy'),
       act('Konec kapitoly', () => party([{ chapter: chapterOf(pick) }], () => {})),
-      row(...[false, true].map(dia => act(dia ? 'Diamantový pohár' : 'Nový pohár', () => party([{ cup: Math.max(0, cupCount(dia) - 1), dia }], () => {})))),
+      row(...[false, true].map(dia => act(dia ? 'Diamantový pohár' : 'Nový pohár', () => party([{ cup: Math.max(0, cupCount(dia, S.track) - 1), dia, track: S.track }], () => {})))),
       head('Ostatní'),
       row(btn('Úvodní animace', () => { if (G) persist(); location.reload(); }), act('První spuštění', () => { G = null; S.lang = S.age = null; S.tut = false; save(); location.reload(); })),
-      danger('Vynulovat postup', () => { G = null; Object.assign(S, { levels: {}, stars: {}, times: {}, days: {}, saves: {}, solved: 0, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, tips: TIP_START, tipAt: Date.now() }); save(); home(); draw2(); }),
+      danger('Vynulovat postup', () => { G = null; Object.assign(S, { levels: {}, stars: {}, times: {}, days: {}, saves: {}, solved: 0, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, special: {}, seen: {}, tips: TIP_START, tipAt: Date.now() }); save(); home(); draw2(); }),
       danger('Vrátit postup před testováním', () => leave(true)),
       btn('Vypnout panel, změny nechat', () => leave(false)));
     dlg.scrollTop = top;

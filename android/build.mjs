@@ -25,7 +25,7 @@ mkdirSync(join(out, 'classes'), { recursive: true });
 
 // soubory hry
 const web = join(out, 'assets');
-for (const f of ['index.html', 'style.css', 'i18n.js', 'art.js', 'engine.js', 'intro.js', 'cups.js', 'extras.js', 'game.js', 'admin.js', 'LICENSE', 'assets'])
+for (const f of ['index.html', 'style.css', 'i18n.js', 'art.js', 'engine.js', 'snakes.js', 'intro.js', 'cups.js', 'extras.js', 'game.js', 'admin.js', 'LICENSE', 'assets'])
   cpSync(join(game, f), join(web, f), { recursive: true });
 
 // zdroje, kód, balíček

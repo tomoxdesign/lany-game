@@ -138,6 +138,15 @@ h3{font-size:16px;font-weight:500;color:var(--dim);margin:16px 0 7px}
 /* kalendář a sdílení */
 .calh{display:flex;align-items:center;justify-content:space-between;margin:-8px -8px 10px}.calh h2{margin:0;font-size:21px}.calh .btn{font-size:30px}
 #calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}#calGrid small{font-size:14px;color:var(--dim)}.day{aspect-ratio:1;padding:0;background:var(--soft);border-radius:3px 3px 13px 3px;font-weight:500}.day:disabled{background:none;color:var(--off);cursor:default}.day.done{background:var(--amber);color:var(--on)}.day.late{background:color-mix(in srgb,var(--amber) 33%,var(--card))}.day.today{box-shadow:inset 0 0 0 2px var(--ink)}#cal .small{margin-top:14px}
+.field.snake,#sel.snake{position:absolute;inset:0;margin:0;background:none!important;box-shadow:none!important;border-radius:0}.snake svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#board .snake .o,#rulesArt .o{stroke:var(--amber);stroke-width:.8}#board .snake .i,#rulesArt .i{stroke:var(--amber);stroke-width:.7}.snake polyline,.snake circle,#rulesArt polyline,#rulesArt circle{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#board .snake.bad .o{stroke:var(--bad)}#board .snake.bad .i{stroke:var(--paper)}#board #sel.snake .o{stroke:var(--ink)}#board #sel.snake .i{stroke:color-mix(in srgb,var(--ink) 12%,var(--paper))}#board #sel.snake.ok .i{stroke:color-mix(in srgb,var(--amber) 60%,var(--paper))}
+#board .snake .e,#rulesArt .e{fill:var(--on);stroke:none}#board .snake.bad .e,#board #sel.snake .e{fill:var(--ink)}.tongue{fill:none;stroke:var(--bad);stroke-width:.07;stroke-linecap:round}
+#sel.snake i{right:auto;bottom:auto;transform:translate(-50%,calc(-100% - 12px))}
+.won .field.snake .o,.won .field.snake .i{animation:slither .5s ease-out both;animation-delay:calc(var(--d)*35ms)}.won .field.snake .e{fill:var(--paper)!important}@keyframes slither{to{stroke:var(--ink)}}
+#tracks .btn,#roomTracks .btn{min-height:42px;padding:5px 4px;font-size:16px}#curtain{padding:0 18px}
+#rulesArt svg{display:block;width:100%;max-width:290px;margin:0 auto 16px;overflow:visible}#rulesArt .c{fill:var(--cell)}#rulesArt .f{fill:var(--amber)}#rulesArt text{font-size:.42px;font-weight:600;text-anchor:middle;fill:var(--on)}#rulesText{padding-left:20px;display:grid;gap:7px;margin-bottom:18px}
+.medal svg{display:block;width:52px}
 #shareImg{display:block;width:100%;max-height:62dvh;object-fit:contain}
 .pill .tip{width:21px;margin-left:12px;color:var(--tip)}
 /* testovací panel */
@@ -149,7 +158,7 @@ h3{font-size:16px;font-weight:500;color:var(--dim);margin:16px 0 7px}
 #ghost{position:absolute;left:0;top:0;width:40px;z-index:6;pointer-events:none;color:#333}#ghost svg{display:block;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff)}
 #setAge{grid-template-columns:repeat(3,1fr)}#sound{margin-top:0}
 @media(max-width:480px){
-#home{gap:10px}#home .logo{font-size:38px;margin:-6px 0 2px}#home .pill{font-size:17px}#home .pill svg{width:15px}#home .pill .crown{width:21px}#home .pill .tip{width:18px}
+#home{gap:10px}#tracks .btn{font-size:15px;min-height:40px}#home .logo{font-size:38px;margin:-6px 0 2px}#home .pill{font-size:17px}#home .pill svg{width:15px}#home .pill .crown{width:21px}#home .pill .tip{width:18px}
 #map{--g:10px;--r:64px}.chap{grid-template-columns:repeat(3,1fr)}
 .node{padding:8px 0 0 11px;border-radius:3px 3px 18px 3px}.node b{font-size:19px}.node small{font-size:13px}.node.cur b{font-size:27px}
 .node i{gap:2px;margin-top:5px}.node i svg{width:8px}.node .crown,.node .flag{right:8px;top:8px;width:19px}.chead{font-size:17px}

@@ -1,9 +1,9 @@
 /* Lány – hra od tomoxdesign, https://github.com/tomoxdesign */
 'use strict';
-const VERSION = '1.5.0'; // číslo verze, ukazuje se na mapě a v nastavení
+const VERSION = '1.6.0'; // číslo verze, ukazuje se na mapě a v nastavení
 const $ = id => document.getElementById(id);
 const KEY = 'lany-v1';
-const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false }, (() => {
+const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false, track: 'main', seen: {}, special: {} }, (() => {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 })());
 if (S.level) { S.levels.adult = S.level; delete S.level; } // postup z první verze
@@ -19,8 +19,10 @@ const dayKey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.
 const lang = () => S.lang || ((navigator.language || '').startsWith('cs') ? 'cs' : 'en');
 const t = (k, v = {}) => { let s = LANGS[lang()][k] ?? LANGS.en[k] ?? k; for (const x in v) s = s.replaceAll('{' + x + '}', v[x]); return s; };
 const age = () => S.age || 'adult';
-const level = () => S.levels[age()] || 1;
-const starsOf = n => (S.stars[age()] || {})[n] || 0;
+const pk = () => S.track === 'main' ? age() : S.track + '-' + age(); // klíč postupu: každá hra i obtížnost má vlastní
+const pathSlot = () => S.track === 'main' ? 'path' : 'path-' + S.track;
+const level = () => S.levels[pk()] || 1;
+const starsOf = n => (S.stars[pk()] || {})[n] || 0;
 const HINT_COST = 20; // sekund za nápovědu
 const fillsLeft = () => Math.max(0, Math.max(1, Math.min(3, Math.floor(G.rects.length / 6))) - G.hints); // kolik polí ještě nápověda doplní (1 až 3 na level)
 /* Zásoba nápověd: přibývá časem (jen do TIP_MAX) a za každý třetí nový level (bez omezení). */
@@ -39,7 +41,7 @@ function showTips() {
   if (G) $('hint').lastChild.textContent = t('hint') + ' (' + (S.tipFree ? '∞' : usable()) + ')';
   const e = $('tipSum'); if (e) e.textContent = S.tips;
 }
-const goalOf = g => Math.round((g.rects.length * 3 + g.W * g.H * .5) / 5) * 5; // cílový čas na 3 body
+const goalOf = g => Math.round((g.rects.length * 3 + g.W * g.H * .5) * ({ snake: 1.6, hidden: 1.3 }[g.track] || 1) / 5) * 5; // cílový čas na 3 body
 const rand = () => (Math.random() * 2 ** 32) >>> 0;
 
 let G = null, drag = null, cursor = null, pendingHint = -1, pid = null;
@@ -77,7 +79,7 @@ function texts() {
     button('ageb', `${Art.ages[a]}<span><b>${t(a)}</b><small>${t(a + 'S')}</small></span>`, () => { setAge(a); texts(); tutorial(); })));
   $('setAge').replaceChildren(...AGES.map(a => button(a === age() ? 'on' : '', t(a), () => { setAge(a); texts(); if (!G) home(); })));
   $('setLang').replaceChildren(...Object.keys(LANGS).map(l => button(l === lang() ? 'on' : '', LANGS[l]._name, () => setLang(l))));
-  $('sizes').replaceChildren(...FREE[age()].map(([W, H, max]) => button('', W + '×' + H, () => { $('sizesDlg').close(); startFree({ W, H, max }); })));
+  $('sizes').replaceChildren(...(S.track === 'snake' ? SNAKE_FREE : FREE)[age()].map(([W, H, max]) => button('', W + '×' + H, () => { $('sizesDlg').close(); startFree({ W, H, max }); })));
 }
 function setAge(a) { // rozehraná hra se uloží; saves.path patří vždy jen aktuálnímu věku
   if (a !== S.age && G && G.mode !== 'free') { persist(); G = null; }
@@ -99,7 +101,7 @@ function streak() {
 const FREE = { kids: [[4, 4, 4], [5, 5, 6], [5, 6, 6], [6, 7, 8]], teen: [[5, 5, 6], [6, 7, 8], [7, 8, 10], [8, 10, 12]], adult: [[5, 5, 6], [6, 7, 9], [7, 9, 10], [8, 10, 12], [10, 13, 16], [12, 18, 28]] };
 const DAILY = { kids: [5, 6, 6], teen: [7, 8, 10], adult: [8, 10, 14] };
 const tag = a => a === 'adult' ? '' : a + '-';
-const pathSeed = (n, a = age()) => Engine.hash('lany-' + (isBoss(n) ? 'velke-' : '') + tag(a) + n);
+const pathSeed = (n, a = age()) => Engine.hash('lany-' + (isBoss(n) ? 'velke-' : '') + (S.track === 'main' ? '' : S.track + '-') + tag(a) + n);
 const starRow = n => [1, 2, 3].map(i => Art.icons.star.replace('<svg', '<svg' + (i > n ? ' class="off"' : ''))).join('');
 const narrow = matchMedia('(max-width:480px)'); // na mobilu je mapa drobnější
 narrow.addEventListener('change', () => { if (!$('home').hidden) home(); });
@@ -110,7 +112,7 @@ function drawMap(n) {
   const map = $('map'), css = getComputedStyle(map), step = parseFloat(css.getPropertyValue('--r')) + parseFloat(css.getPropertyValue('--g'));
   const cols = narrow.matches ? 3 : 4, tall = (1 + Math.ceil(CH / cols)) * step, count = Math.min(chapterOf(MAX_LEVEL), chapterOf(n) + 1), box = div('');
   box.style.height = count * tall + 'px'; map.replaceChildren(box);
-  view = { n, cols, tall, count, box, shown: new Map(), best: S.times[age()] || {}, stars: S.stars[age()] || {} };
+  view = { n, cols, tall, count, box, shown: new Map(), best: S.times[pk()] || {}, stars: S.stars[pk()] || {} };
   const i = (Math.min(n, MAX_LEVEL) - 1) % CH, row = 1 + (i === CH - 1 ? Math.ceil(CH / cols) - 1 : Math.floor(i / cols));
   map.scrollTop = (chapterOf(Math.min(n, MAX_LEVEL)) - 1) * tall + (row + .5) * step - map.clientHeight / 2;
   paintMap();
@@ -143,16 +145,16 @@ function home() {
   hideResult();
   if (G) { persist(); G = null; }
   show('home');
-  const n = level(), sv = S.saves.path;
+  const n = level(), sv = S.saves[pathSlot()];
   $('go').textContent = n > MAX_LEVEL ? t('allDone', { n: MAX_LEVEL }) : t(sv && sv.seed === pathSeed(n) && sv.placed.length ? 'resume' : 'play', { n });
   const st = streak();
   $('dailyS').textContent = dayKey(new Date()) in S.days ? t('dailyDone') : st ? t('streak', { n: st }) : t('dailyNew');
-  const marks = Object.values(S.stars[age()] || {}), sum = marks.reduce((a, b) => a + b, 0), crowns = marks.filter(m => m === 3).length;
+  const marks = Object.values(S.stars[pk()] || {}), sum = marks.reduce((a, b) => a + b, 0), crowns = marks.filter(m => m === 3).length;
   $('starSum').innerHTML = `${Art.icons.star}<span>${sum}</span>${Art.icons.crown}<span>${crowns}</span>${Art.icons.bulb.replace('<svg', '<svg class="tip"')}<span id="tipSum"></span>`; showTips();
   $('starSum').setAttribute('role', 'img'); $('starSum').setAttribute('aria-label', t('totals', { n: sum, c: crowns, h: S.tips }));
   drawMap(n);
-  const cups = cupCount() + cupCount(true); tint();
-  $('cupBtn').innerHTML = `${Art.icons.cup}<span><b>${cups}</b><i class="prog"><i style="width:${doneCount() % Cups.each / Cups.each * 100}%"></i></i></span>`;
+  const cups = cupTotal(); tint(); drawTracks();
+  $('cupBtn').innerHTML = `${Art.icons.cup}<span><b>${cups}</b><i class="prog"><i style="width:${doneCount(S.track) % Cups.each / Cups.each * 100}%"></i></i></span>`;
   $('cupBtn').setAttribute('aria-label', t('room') + ': ' + cups);
 }
 const startPath = (n = level()) => n > MAX_LEVEL ? home() : start(n === level() ? 'path' : 'replay', specOf(n), pathSeed(n), n);
@@ -165,15 +167,16 @@ const startFree = spec => start('free', spec, rand());
 /* ---------- hra ---------- */
 function start(mode, spec, seed, ref, puzzle) {
   hideResult(); if (G) persist();
-  const p = puzzle || Engine.generate(seed, spec.W, spec.H, spec.max), slot = mode === 'daily' && ref !== dayKey(new Date()) ? 'late' : mode, sv = S.saves[slot], old = sv && sv.seed === seed && !puzzle;
-  G = { mode, slot, calm: S.calm || !!(old && sv.calm), spec, seed, ref, ...p, placed: old ? sv.placed : [], sec: old ? sv.sec : 0, hints: old ? sv.hints : 0, history: [], won: false, step: 0, go: false };
+  const track = mode === 'tut' || mode === 'daily' ? 'main' : S.track, p = puzzle || makePuzzle(track, seed, spec);
+  const slot = mode === 'daily' && ref !== dayKey(new Date()) ? 'late' : mode === 'path' ? pathSlot() : mode, sv = S.saves[slot], old = sv && sv.seed === seed && !puzzle;
+  G = { mode, slot, track, calm: S.calm || !!(old && sv.calm), spec, seed, ref, ...p, placed: old ? sv.placed : [], sec: old ? sv.sec : 0, hints: old ? sv.hints : 0, history: [], won: false, step: 0, go: false };
   drag = null; cursor = null; pendingHint = -1; pid = null;
   tint(mode === 'path' || mode === 'replay' ? chapterColor(chapterOf(ref)) : ''); show('game'); titles(); panel(); say('');
   build(); $('board').focus({ preventScroll: true });
   if (mode === 'tut') board.classList.add('enter'); else raiseCurtain();
 }
 function titles() {
-  $('title').textContent = { path: levelTitle(G.ref), replay: levelTitle(G.ref), daily: G.mode === 'daily' && dailyTitle(G.ref), tut: t('tutTitle'), free: t('freeTitle', { s: G.W + '×' + G.H }) }[G.mode];
+  $('title').textContent = { path: levelTitle(G.ref), replay: levelTitle(G.ref), daily: G.mode === 'daily' && dailyTitle(G.ref), tut: t('tutTitle'), free: (G.track === 'main' ? '' : t('tracks')[G.track] + ', ') + t('freeTitle', { s: G.W + '×' + G.H }) }[G.mode];
   $('time').hidden = !timed(); showTime();
 }
 function showTime() { $('time').textContent = clock(G.sec) + ' / ' + clock(goalOf(G)); }
@@ -217,16 +220,30 @@ function persist() {
 const say = s => { $('msg').textContent = s; };
 const area = (el, r) => { el.style.gridArea = `${r.y + 1}/${r.x + 1}/${r.y + r.h + 1}/${r.x + r.w + 1}`; return el; };
 const div = c => { const e = document.createElement('div'); e.className = c; return e; };
-const inside = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-const cross = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-const same = (a, b) => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
-const idOf = r => [r.x, r.y, r.w, r.h].join();
+// pole je buď obdélník { x, y, w, h }, nebo had { p: [políčka od hlavy] }
+const inside = (r, x, y) => r.p ? r.p.includes(y * G.W + x) : x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+const cross = (a, b) => a.p ? a.p.some(c => b.p.includes(c)) : a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const same = (a, b) => a.p ? a.p.length === b.p.length && a.p.every(c => b.p.includes(c)) : a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+const idOf = r => r.p ? r.p.join('.') : [r.x, r.y, r.w, r.h].join();
+const sizeOf = r => r.p ? r.p.length : r.w * r.h;
+const bare = r => r.p ? { p: [...r.p] } : { x: r.x, y: r.y, w: r.w, h: r.h };
+const clueText = r => r.q ? '?' : r.n;
 const fieldEl = r => [...board.querySelectorAll('.field')].find(e => e.dataset.id === idOf(r));
 function owner(r) { // index čísla, pokud obdélník odpovídá pravidlům, jinak -1
   let f = -1;
   for (let i = 0; i < G.rects.length; i++) if (inside(r, G.rects[i].cx, G.rects[i].cy)) { if (f >= 0) return -1; f = i; }
-  return f >= 0 && G.rects[f].n === r.w * r.h ? f : -1;
+  if (f < 0) return -1;
+  const c = G.rects[f];
+  if (r.p) { const at = c.cy * G.W + c.cx; return c.n === r.p.length && (r.p[0] === at || r.p[r.p.length - 1] === at) ? f : -1; }
+  return c.q ? (sizeOf(r) > 1 ? f : -1) : c.n === sizeOf(r) ? f : -1;
 }
+/* Dva správní, ale stejně dlouzí hadi vedle sebe. */
+function clash(r) {
+  if (!r.p) return false;
+  const nb = Snakes.neighbours(G.W, G.H);
+  return G.placed.some(o => o.p.length === r.p.length && !same(o, r) && owner(o) >= 0 && r.p.some(c => nb[c].some(d => o.p.includes(d))));
+}
+const fine = r => owner(r) >= 0 && !clash(r);
 const board = $('board');
 let clueEls = [], cellEls = [], size = 40;
 function build() {
@@ -234,7 +251,7 @@ function build() {
   for (let y = 0; y < G.H; y++) for (let x = 0; x < G.W; x++) {
     const c = area(div('cell'), { x, y, w: 1, h: 1 }); c.style.setProperty('--d', x + y); cellEls.push(c); board.append(c);
   }
-  G.rects.forEach(r => { const c = area(div('clue'), { x: r.cx, y: r.cy, w: 1, h: 1 }); c.style.setProperty('--d', r.cx + r.cy + 4); c.textContent = r.n; clueEls.push(c); board.append(c); });
+  G.rects.forEach(r => { const c = area(div('clue'), { x: r.cx, y: r.cy, w: 1, h: 1 }); c.style.setProperty('--d', r.cx + r.cy + 4); c.textContent = clueText(r); clueEls.push(c); board.append(c); });
   fit(); draw();
 }
 function fit() {
@@ -249,37 +266,55 @@ function draw() {
   const keep = new Set(G.placed.map(idOf));
   board.querySelectorAll('.field').forEach(e => { if (!keep.has(e.dataset.id)) e.remove(); });
   G.placed.forEach(r => {
-    if (fieldEl(r)) return;
+    const old = fieldEl(r);
+    if (old) { if (r.p) old.setAttribute('class', 'field snake ' + (fine(r) ? 'ok' : 'bad')); return; }
+    if (r.p) { const e = div('field snake ' + (fine(r) ? 'ok' : 'bad')); e.innerHTML = snakeSvg(r.p, G.W, G.H); e.dataset.id = idOf(r); e.style.setProperty('--d', r.p[0] % G.W + Math.floor(r.p[0] / G.W)); board.append(e); return; }
     const o = owner(r), e = area(div('field ' + (o < 0 ? 'bad' : 'ok')), r);
     e.dataset.id = idOf(r); e.style.setProperty('--d', r.x + r.y); board.append(e);
   });
-  clueEls.forEach((e, i) => { e.classList.toggle('look', i === pendingHint); e.classList.toggle('on', G.placed.some(r => owner(r) === i)); });
+  clueEls.forEach((e, i) => { e.classList.toggle('look', i === pendingHint); e.classList.toggle('on', G.placed.some(r => owner(r) === i && fine(r))); });
   cellEls.forEach((e, i) => e.classList.toggle('cur', !!cursor && i === cursor.y * G.W + cursor.x));
   showTips();
   $('undo').disabled = !G.history.length; $('reset').disabled = !G.placed.length;
   drawSel();
 }
-const dragRect = () => ({ x: Math.min(drag.ax, drag.bx), y: Math.min(drag.ay, drag.by), w: Math.abs(drag.ax - drag.bx) + 1, h: Math.abs(drag.ay - drag.by) + 1 });
+const dragRect = () => drag.p ? { p: [...drag.p] } : ({ x: Math.min(drag.ax, drag.bx), y: Math.min(drag.ay, drag.by), w: Math.abs(drag.ax - drag.bx) + 1, h: Math.abs(drag.ay - drag.by) + 1 });
 function drawSel() {
   let e = $('sel');
   if (!drag) { if (e) e.remove(); return; }
   if (!e) { e = div(''); e.id = 'sel'; e.append(document.createElement('i')); board.append(e); }
-  const r = dragRect(); area(e, r); e.className = owner(r) >= 0 ? 'ok' : ''; e.firstChild.textContent = r.w * r.h;
+  const r = dragRect();
+  if (r.p) {
+    const c = r.p[r.p.length - 1]; e.className = 'snake' + (owner(r) >= 0 ? ' ok' : '');
+    e.innerHTML = snakeSvg(r.p, G.W, G.H) + `<i style="left:${(c % G.W + .5) * size}px;top:${Math.floor(c / G.W) * size}px">${r.p.length}</i>`; return;
+  }
+  area(e, r); e.className = owner(r) >= 0 ? 'ok' : ''; e.firstChild.textContent = r.w * r.h;
+}
+/* Had se prodlužuje po sousedních políčkách; návrat zpět ho zkrátí. */
+function trail(x, y) {
+  const p = drag.p, W = G.W, goal = y * W + x, clueAt = c => G.rects.find(r => r.cy * W + r.cx === c), head = clueAt(p[0]);
+  for (let k = 0; k < 60 && p[p.length - 1] !== goal; k++) {
+    const l = p[p.length - 1], dx = x - l % W, dy = y - Math.floor(l / W), next = Math.abs(dx) >= Math.abs(dy) ? l + Math.sign(dx) : l + Math.sign(dy) * W, at = p.indexOf(next);
+    if (at >= 0) { p.length = at + 1; continue; }
+    if (head ? p.length >= head.n || clueAt(next) : clueAt(l)) break; // hotová délka nebo cizí hlava
+    p.push(next);
+  }
 }
 function change(next) {
   G.history.push(G.placed); G.placed = next; pendingHint = -1; say(''); draw(); persist(); checkWin();
 }
 function commit() {
-  const r = dragRect(), tap = r.w * r.h === 1; drag = null;
+  const r = dragRect(), tap = sizeOf(r) === 1; drag = null;
   if (G.mode === 'tut') { tutTry(r); return; }
-  const hit = G.placed.find(p => inside(p, r.x, r.y));
+  const hit = tap && G.placed.find(p => r.p ? p.p.includes(r.p[0]) : inside(p, r.x, r.y));
   if (tap) { if (hit) { change(G.placed.filter(p => p !== hit)); tone(420, 0, .12, .1, .5); } else drawSel(); return; }
   if (G.placed.some(p => same(p, r))) { drawSel(); return; }
-  const ok = owner(r) >= 0;
+  if (r.p) { const c = G.rects.find(q => q.cy * G.W + q.cx === r.p[r.p.length - 1]); if (c) r.p.reverse(); } // hlava patří k číslu
+  const ok = owner(r) >= 0 && !G.placed.some(p => r.p && !cross(p, r) && p.p.length === r.p.length && clash(r));
   change([...G.placed.filter(p => !cross(p, r)), r]);
-  if (ok) { pop(r.w * r.h); if (!G.won) buzz(18); } else nope();
+  if (ok) { pop(sizeOf(r)); if (!G.won) buzz(18); } else { nope(); if (r.p && owner(r) >= 0) say(t('snakeTouch')); }
 }
-const covered = () => G.placed.every(r => owner(r) >= 0) && G.placed.reduce((s, r) => s + r.w * r.h, 0) === G.W * G.H;
+const covered = () => G.placed.every(fine) && G.placed.reduce((s, r) => s + sizeOf(r), 0) === G.W * G.H;
 function celebrate() {
   G.won = true; cursor = null; pendingHint = -1; draw(); board.className = 'won'; panel(); winTexts();
   [523, 659, 784, 1047].forEach((f, i) => tone(f, .1 + i * .11, .35, .12)); buzz([35, 60, 35, 60, 110]);
@@ -290,12 +325,12 @@ function checkWin() {
   G.stars = !timed() ? (G.hints === 0 ? 3 : G.hints < 3 ? 2 : 1) : G.sec <= goal ? 3 : G.sec <= goal * 2 ? 2 : 1; G.praise = (Math.random() * 4) | 0;
   delete S.saves[G.slot]; S.solved++; G.gift = 0;
   if (G.mode === 'path' || G.mode === 'replay') {
-    const m = S.stars[age()] ||= {}; m[G.ref] = Math.max(m[G.ref] || 0, G.stars);
+    const m = S.stars[pk()] ||= {}; m[G.ref] = Math.max(m[G.ref] || 0, G.stars);
     if (timed()) {
-      const b = S.times[age()] ||= {}; G.record = b[G.ref] !== undefined && G.sec < b[G.ref];
+      const b = S.times[pk()] ||= {}; G.record = b[G.ref] !== undefined && G.sec < b[G.ref];
       b[G.ref] = G.best = Math.min(b[G.ref] ?? Infinity, G.sec);
     }
-    if (G.mode === 'path') { S.levels[age()] = G.ref + 1; G.gift = isBoss(G.ref) ? BOSS_TIPS : G.ref % TIP_LEVELS ? 0 : 1; if (G.gift) { refill(); S.tips += G.gift; } }
+    if (G.mode === 'path') { S.levels[pk()] = G.ref + 1; G.gift = isBoss(G.ref) ? BOSS_TIPS : G.ref % TIP_LEVELS ? 0 : 1; if (G.gift) { refill(); S.tips += G.gift; } }
   }
   if (G.mode === 'daily' && !(G.ref in S.days)) { if (G.slot === 'daily') S.days[G.ref] = G.sec; else S.late[G.ref] ??= G.sec; }
   recordWin(); save(); celebrate(); showResult();
@@ -336,15 +371,15 @@ function hint() {
     say(t('wrong')); nope(); return;
   }
   if (pendingHint >= 0 && usable()) {
-    const { x, y, w, h } = G.rects[pendingHint], r = { x, y, w, h }; G.hints++;
+    const r = bare(G.rects[pendingHint]); G.hints++;
     if (!S.tipFree) { refill(); S.tips--; noteHint(); }
     G.go = true;
     if (timed()) { G.sec += HINT_COST; showTime(); }
-    change([...G.placed, r]); if (!G.won) save(); pop(w * h); buzz(18); return;
+    change([...G.placed, r]); if (!G.won) save(); pop(sizeOf(r)); buzz(18); return;
   }
   const known = {};
   G.rects.forEach((r, i) => { if (G.placed.some(p => same(p, r))) known[i] = r; });
-  const step = Engine.solve(G.W, G.H, G.rects, known).order.find(o => !known[o.i]);
+  const step = solver(G).solve(G.W, G.H, G.rects, known).order.find(o => !known[o.i]);
   refill(); pendingHint = step.i; draw(); say(t(step.round ? 'hintLook' : 'hintOne') + ' ' + (!S.tipFree && !fillsLeft() ? t('hintNone') : !usable() ? t('hintEmpty', { m: tipWait() }) : t('hintFill') + (!timed() ? '' : ' ' + t('hintCost', { n: HINT_COST }))));
 }
 function undo() {
@@ -378,6 +413,7 @@ function tutTry(r) {
 function tutDone() { S.tut = true; save(); G = null; startPath(); }
 
 /* ---------- ovládání ---------- */
+const newDrag = c => ({ ax: c.x, ay: c.y, bx: c.x, by: c.y, p: G.track === 'snake' ? [c.y * G.W + c.x] : null });
 function cellAt(e) {
   const b = board.getBoundingClientRect(), lim = (v, m) => Math.max(0, Math.min(m - 1, Math.floor(v)));
   return { x: lim((e.clientX - b.left) / b.width * G.W, G.W), y: lim((e.clientY - b.top) / b.height * G.H, G.H) };
@@ -386,11 +422,16 @@ board.addEventListener('pointerdown', e => {
   if (!G || G.won || G.auto || e.button || pid !== null) return;
   pid = e.pointerId; board.setPointerCapture(pid); cursor = null;
   G.go = true; board.classList.remove('enter');
-  const c = cellAt(e); drag = { ax: c.x, ay: c.y, bx: c.x, by: c.y }; draw();
+  const c = cellAt(e); drag = newDrag(c); draw();
 });
 board.addEventListener('pointermove', e => {
   if (e.pointerId !== pid || !drag) return;
   const c = cellAt(e);
+  if (drag.p) { // v rohu mezi políčky se čeká, aby had neuhnul šikmo
+    const b = board.getBoundingClientRect(), mid = v => { const f = v - Math.floor(v); return f > .13 && f < .87; };
+    if (mid((e.clientX - b.left) / b.width * G.W) && mid((e.clientY - b.top) / b.height * G.H)) { trail(c.x, c.y); drawSel(); }
+    return;
+  }
   if (c.x !== drag.bx || c.y !== drag.by) { drag.bx = c.x; drag.by = c.y; drawSel(); }
 });
 board.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; if (drag) commit(); } });
@@ -403,12 +444,12 @@ addEventListener('keydown', e => {
   if (m) {
     e.preventDefault();
     cursor = cursor ? { x: Math.max(0, Math.min(G.W - 1, cursor.x + m[0])), y: Math.max(0, Math.min(G.H - 1, cursor.y + m[1])) } : { x: 0, y: 0 };
-    if (drag) { drag.bx = cursor.x; drag.by = cursor.y; }
+    if (drag) { drag.bx = cursor.x; drag.by = cursor.y; if (drag.p) trail(cursor.x, cursor.y); }
     draw();
   } else if (cursor && (e.key === ' ' || e.key === 'Enter')) {
     e.preventDefault();
     G.go = true;
-    if (drag) commit(); else { drag = { ax: cursor.x, ay: cursor.y, bx: cursor.x, by: cursor.y }; drawSel(); }
+    if (drag) commit(); else { drag = newDrag(cursor); drawSel(); }
   } else if (cursor && G.mode !== 'tut' && (e.key === 'Delete' || e.key === 'Backspace')) {
     const hit = G.placed.find(p => inside(p, cursor.x, cursor.y));
     if (hit) { drag = null; change(G.placed.filter(p => p !== hit)); }
@@ -420,7 +461,7 @@ $('gear').onclick = $('gear2').onclick = () => $('settings').showModal();
 $('settings').addEventListener('close', () => { if (!G && S.tut) home(); });
 document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 $('sound').onclick = () => { S.sound = !S.sound; save(); texts(); pop(4); };
-$('replay').onclick = () => { if (G) persist(); G = null; tutorial(); $('settings').close(); };
+$('replay').onclick = () => { if (S.track !== 'main') { $('settings').close(); showRules(); return; } if (G) persist(); G = null; tutorial(); $('settings').close(); };
 $('back').onclick = () => { S.tut = true; home(); save(); };
 $('undo').onclick = undo; $('hint').onclick = hint; $('skip').onclick = tutDone;
 $('reset').onclick = () => { if (G.placed.length && !G.auto) change([]); };

@@ -26,6 +26,7 @@
 <main id="home" class="screen" hidden>
   <div class="bar"><span class="pill" id="starSum"></span><button class="btn round" id="gear" data-l="settings"></button></div>
   <div class="top"><h1 class="logo" aria-label="Lány"></h1><button class="btn" id="cupBtn"></button></div>
+  <div class="row three" id="tracks"></div>
   <div id="map"></div>
   <button class="btn main big" id="go"></button>
   <div class="duo">
@@ -49,6 +50,7 @@
 <main id="room" class="screen" hidden>
   <div class="bar"><button class="btn round" id="roomBack" data-l="home"></button><div class="pill"><b data-t="room"></b></div><span class="round"></span></div>
   <div class="row three" id="tabs"><button class="btn" data-tab="cups" data-t="tabCups"></button><button class="btn" data-tab="badges" data-t="tabBadges"></button><button class="btn" data-tab="stats" data-t="tabStats"></button></div>
+  <div class="row three" id="roomTracks"></div>
   <div id="roomBody"></div>
 </main>
 
@@ -74,6 +76,7 @@
 </dialog>
 <dialog id="party" aria-labelledby="partyTitle"><div id="partyArt"></div><p id="partyTitle"></p><h2 id="partyName"></h2><p id="partyText"></p><button class="btn main big" id="partyGo"></button></dialog>
 <dialog id="cal" aria-labelledby="calMonth"><div class="calh"><button class="btn round" id="calPrev" data-l="prevMonth">‹</button><h2 id="calMonth"></h2><button class="btn round" id="calNext" data-l="nextMonth">›</button></div><div id="calGrid"></div><p class="small" id="calInfo"></p><button class="btn on" id="calGo"></button><button class="btn main" data-close data-t="close"></button></dialog>
+<dialog id="rules" aria-labelledby="rulesTitle"><h2 id="rulesTitle"></h2><div id="rulesArt"></div><ul id="rulesText"></ul><button class="btn main big" data-close data-t="gotIt"></button></dialog>
 <dialog id="cupDlg" aria-labelledby="cupTitle"><div id="cupArt"></div><h2 id="cupTitle"></h2><p id="cupText"></p><button class="btn on" id="cupShare" data-t="share"></button><button class="btn" id="cupSet" data-t="shareSet"></button><button class="btn main" data-close data-t="close"></button></dialog>
 <dialog id="shareDlg"><img id="shareImg" alt=""><button class="btn on" id="shareGo" data-t="share"></button><button class="btn" id="shareSave" data-t="saveImg"></button><button class="btn main" data-close data-t="close"></button></dialog>
 <dialog id="sizesDlg"><h2 data-t="free"></h2><div class="row" id="sizes"></div><button class="btn main" data-close data-t="close"></button></dialog>
@@ -81,6 +84,6 @@
 <button id="fab" hidden aria-label="Admin"></button>
 <dialog id="admin" aria-labelledby="adminTitle"><div class="ahead"><h2 id="adminTitle">Admin</h2><button class="btn" data-close data-t="close"></button></div><div id="adminBody"></div></dialog>
 
-<script src="i18n.js"></script><script src="art.js"></script><script src="cups.js"></script><script src="engine.js"></script><script src="intro.js"></script><script src="extras.js"></script><script src="game.js"></script><script src="admin.js"></script>
+<script src="i18n.js"></script><script src="art.js"></script><script src="cups.js"></script><script src="engine.js"></script><script src="snakes.js"></script><script src="intro.js"></script><script src="extras.js"></script><script src="game.js"></script><script src="admin.js"></script>
 </body>
 </html>

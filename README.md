@@ -11,6 +11,8 @@ Bez reklam, bez registrace a s levely, které nikdy nedojdou.
 - **9999 levelů** od 4×4 až po 12×18, každý má jediné řešení a jde vyřešit bez hádání
 - **Tři obtížnosti:** lehká, střední a těžká, každá s vlastními levely
 - **Hodnocení podle času**, osobní rekordy a korunky za plný počet bodů
+- **Skrytá čísla:** místo některých čísel je otazník a velikost pole musíš odvodit
+- **Hadi:** číslo je hlava hada, táhneš od ní tolik políček, kolik říká
 - **Kapitoly po 25 levelech** s vlastní barvou a velkým polem na konci
 - **Síň slávy:** klasický pohár za každých 25 odehraných levelů, diamantový za 25 na plný počet, odznaky a statistiky
 - **Kalendář dnešních polí**, zmeškané dny jdou dohrát
@@ -40,6 +42,7 @@ Stačí otevřít `index.html` v prohlížeči. Hra nic neinstaluje, nepotřebuj
 | --- | --- |
 | `engine.js` | generátor a logický řešitel levelů, obtížnosti |
 | `game.js` | průběh hry, mapa, hodnocení, ukládání |
+| `snakes.js` | generátor a řešitel levelů s hady |
 | `extras.js` | kapitoly, síň slávy, odznaky, kalendář, sdílení, vzhled, záloha |
 | `cups.js` | kresby pohárů |
 | `intro.js` | úvodní animace a její zvuk |

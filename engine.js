@@ -66,6 +66,13 @@
         list.push({ x, y, w, h, cells });
       };
       if (known && known[i]) { const k = known[i]; add(k.x, k.y, k.w, k.h); return list; }
+      if (c.q) { // skryté číslo: každý obdélník od dvou políček, který nevede přes jiné číslo
+        const free = (x0, x1, y) => { for (let x = x0; x <= x1; x++) if (at[y * W + x] >= 0 && at[y * W + x] !== i) return false; return true; };
+        for (let x0 = c.cx; x0 >= 0 && free(x0, c.cx, c.cy); x0--) for (let x1 = c.cx; x1 < W && free(x0, x1, c.cy); x1++)
+          for (let y0 = c.cy; y0 >= 0 && free(x0, x1, y0); y0--) for (let y1 = c.cy; y1 < H && free(x0, x1, y1); y1++)
+            if ((x1 - x0 + 1) * (y1 - y0 + 1) > 1) add(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+        return list;
+      }
       for (let w = 1; w <= Math.min(W, c.n); w++) {
         if (c.n % w || c.n / w > H) continue;
         const h = c.n / w;
@@ -134,6 +141,18 @@
     }
   }
 
+  /* Skryje část čísel (q = true) tak, aby pole šlo dál vyřešit bez hádání. */
+  function hide(p, seed, share) {
+    const rnd = rng(seed ^ 0x5bd1e995), list = p.rects.map((r, i) => [rnd(), i]).sort((a, b) => a[0] - b[0]).map(e => e[1]);
+    let left = Math.max(1, Math.round(p.rects.length * share)), tries = left * 2 + 4;
+    for (const i of list) {
+      if (!left || !tries--) break;
+      p.rects[i].q = true;
+      if (solve(p.W, p.H, p.rects).solved) left--; else delete p.rects[i].q;
+    }
+    return p;
+  }
+
   /* Obtížnost podle věku: [do levelu, šířka, výška, největší pole]; potom se střídá "loop". */
   const TRACKS = {
     kids: { steps: [[6, 4, 4, 4], [20, 5, 5, 6], [50, 5, 6, 6]], loop: [[5, 6], [6, 6], [5, 7], [6, 7]], max: 8 },
@@ -148,6 +167,6 @@
     return { W: c[0], H: c[1], max: t.max };
   }
 
-  const api = { rng, hash, solve, generate, levelSpec };
+  const api = { rng, hash, solve, generate, hide, levelSpec };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(this);
