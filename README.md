@@ -1,38 +1,84 @@
 # Lány
 
-Logická hra na principu japonského hlavolamu **Shikaku**. Rozděl plochu na obdélníky tak, aby v každém bylo právě jedno číslo a to se rovnalo počtu jeho políček.
+**Čeština** | [English](README.en.md)
 
-Bez reklam, bez registrace a s levely, které nikdy nedojdou.
+### Jedno číslo. Jeden obdélník. A najednou je půlnoc.
 
-![Mapa levelů, hra a výsledek](docs/nahled.png)
+Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na obdélníky tak, aby v každém bylo jediné číslo a to sedělo s počtem políček. Žádné hádání, žádné štěstí, jen ty a tvoje hlava.
+
+**Tři hry v jedné. Skoro 90 000 levelů. Nula reklam.**
+
+![Mapa levelů, rozehrané pole a výsledek na telefonu](docs/nahled.png)
+
+## Proč si zahrát
+
+- **Hned hraješ.** Bez registrace, bez reklam, bez nákupů ve hře. Funguje i v letadle a v metru.
+- **Vždycky to jde vyřešit.** Každý level má jediné řešení a dojdeš k němu logikou. Když se zasekneš, chyba není ve hře.
+- **Na pět minut i na celý večer.** Od malých polí 4×4 až po obry 12×18.
+- **Každý den nové pole.** Kolik dní v řadě vydržíš?
+- **Je co sbírat.** Poháry, diamanty, medaile a síň slávy, která na začátku zeje prázdnotou.
 
 ## Co hra umí
 
-- **9999 levelů** od 4×4 až po 12×18, každý má jediné řešení a jde vyřešit bez hádání
+- **9999 levelů** v každé ze tří her, každý má jediné řešení a jde vyřešit bez hádání
 - **Tři obtížnosti:** lehká, střední a těžká, každá s vlastními levely
 - **Hodnocení podle času**, osobní rekordy a korunky za plný počet bodů
-- **Skrytá čísla:** místo některých čísel je otazník a velikost pole musíš odvodit
-- **Hadi:** číslo je hlava hada, táhneš od ní tolik políček, kolik říká
 - **Kapitoly po 25 levelech** s vlastní barvou a velkým polem na konci
-- **Síň slávy:** klasický pohár za každých 25 odehraných levelů, diamantový za 25 na plný počet, odznaky a statistiky
-- **Kalendář dnešních polí**, zmeškané dny jdou dohrát
-- **Sdílení výsledku** obrázkem
-- Tmavý vzhled, hra bez časomíry, vibrace a záloha postupu do souboru
-- **Dnešní pole** a **náhodné pole** podle zvolené velikosti
+- **Dnešní pole** s kalendářem, zmeškané dny jdou dohrát
+- **Náhodné pole** podle zvolené velikosti
 - **Nápovědy se šetří:** přibývají časem a za každý třetí nový level, na jeden level jdou použít nejvýš tři
+- **Sdílení** výsledků a pohárů obrázkem, řešení na něm není vidět
+- Tmavý vzhled, hra bez časomíry, vibrace a záloha postupu do souboru
 - Tutoriál, krok zpět a automatické ukládání
 - Čeština a angličtina
 - Ovládání dotykem, myší i klávesnicí
 
+## Speciální kola
+
+### Myslíš, že už to umíš? Tak zkus tohle.
+
+![Skrytá čísla, hadi a jejich mapa na telefonu](docs/specialni-kola.png)
+
+- **Skrytá čísla:** hraje se jako Lány, ale místo některých čísel je otazník a velikost pole musíš odvodit.
+- **Hadi:** číslo je hlava hada, táhneš od ní přes tolik políček, kolik říká. Stejně dlouzí hadi se nesmí dotýkat stranou a společně zaplní celou plochu.
+
+Obě hry mají vlastní levely, poháry i medaile.
+
+## Síň slávy a tmavý vzhled
+
+### Prázdná police se sama nezaplní.
+
+![Police s poháry pro Lány, Skrytá čísla a Hady](docs/pohary.png)
+
+![Detail poháru, medaile a hra v tmavém vzhledu na telefonu](docs/sin-slavy.png)
+
+| Odměna | Za co |
+| --- | --- |
+| Klasický pohár | každých 25 odehraných levelů |
+| Diamantový pohár | každých 25 levelů na plný počet bodů |
+| Medaile | 1, 10 a 50 levelů a 25 levelů na plný počet, zvlášť pro Skrytá čísla a Hady |
+| Odznaky | 12 úkolů, třeba 10 korunek v řadě nebo 7 dní bez nápovědy |
+
+Přehled všech pohárů a medailí je na stránce `docs/pohary.html`.
+
+## Tak co, dáš jen jeden level?
+
+To říkají všichni.
+
 ## Spuštění
 
 Stačí otevřít `index.html` v prohlížeči. Hra nic neinstaluje, nepotřebuje server ani internet.
+
+### Android
+
+Aplikaci pro Android 8 a novější sestaví příkaz `node android/build.mjs`. Potřebuje Android SDK a Android Studio, hotové APK uloží do složky `android`.
 
 ## Ovládání
 
 | Akce | Dotyk a myš | Klávesnice |
 | --- | --- | --- |
 | Vyznačit pole | táhnout z rohu do rohu | šipky, mezerník začne a dokončí |
+| Nakreslit hada | táhnout od čísla | mezerník, šipky, mezerník |
 | Smazat pole | klepnout na něj | Delete |
 | Krok zpět | tlačítko Zpět | Ctrl+Z |
 
@@ -44,10 +90,12 @@ Stačí otevřít `index.html` v prohlížeči. Hra nic neinstaluje, nepotřebuj
 | `game.js` | průběh hry, mapa, hodnocení, ukládání |
 | `snakes.js` | generátor a řešitel levelů s hady |
 | `extras.js` | kapitoly, síň slávy, odznaky, kalendář, sdílení, vzhled, záloha |
-| `cups.js` | kresby pohárů |
+| `cups.js` | kresby pohárů a medailí |
 | `intro.js` | úvodní animace a její zvuk |
 | `i18n.js` | texty; nový jazyk vznikne zkopírováním bloku `en` a překladem |
 | `art.js`, `style.css` | ikony a vzhled |
+| `admin.js` | panel pro správce |
+| `android/` | aplikace pro Android a její sestavení |
 
 Číslo verze je na začátku souboru `game.js` v konstantě `VERSION`.
 
@@ -56,6 +104,8 @@ Stačí otevřít `index.html` v prohlížeči. Hra nic neinstaluje, nepotřebuj
 Postup i nastavení zůstávají jen v prohlížeči hráče. Hra nic nikam neodesílá.
 
 ## Autor a licence
+
+Hlavní hra vychází z japonského hlavolamu **Shikaku**, hadi z hlavolamu **Fillomino**.
 
 Vytvořil [tomoxdesign](https://github.com/tomoxdesign).
 

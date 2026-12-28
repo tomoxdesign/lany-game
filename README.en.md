@@ -1,0 +1,95 @@
+# Lány
+
+[Čeština](README.md) | **English**
+
+### One number. One rectangle. And suddenly it's midnight.
+
+You'll learn the rules in ten seconds. Stopping takes longer. Split the field into rectangles so that each holds exactly one number, and that number matches its squares. No guessing, no luck, just you and your brain.
+
+**Three games in one. Almost 90,000 levels. Zero ads.**
+
+*Lány* is Czech for "fields", the kind you plough.
+
+![Level map, a field in progress and the result on a phone](docs/en/preview.png)
+
+## Why play
+
+- **Start right away.** No sign-up, no ads, no in-app purchases. Works on a plane and in the subway.
+- **It can always be solved.** Every level has a single solution you can reach by logic. If you're stuck, it's not the game's fault.
+- **Five minutes or a whole evening.** From tiny 4×4 fields to 12×18 giants.
+- **A new field every day.** How long can you keep the streak going?
+- **Plenty to collect.** Trophies, diamonds, medals and a hall of fame that starts out painfully empty.
+
+## Features
+
+- **9,999 levels** in each of the three games, each with one solution and no guessing
+- **Three difficulties:** easy, medium and hard, each with its own levels
+- **Rated by time**, with personal bests and crowns for full points
+- **Chapters of 25 levels**, each with its own colour and a big field at the end
+- **Daily field** with a calendar, so you can go back to the days you missed
+- **Random field** in the size you choose
+- **Hints are precious:** you earn them over time and for every third new level, with at most three per level
+- **Share** results and trophies as a picture that never shows the solution
+- Dark mode, play without a timer, vibration and saving your progress to a file
+- Tutorial, undo and automatic saving
+- Czech and English
+- Touch, mouse and keyboard controls
+
+## Special rounds
+
+### Think you've got it figured out? Try these.
+
+![Hidden numbers, snakes and their map on a phone](docs/en/special-rounds.png)
+
+- **Hidden:** plays like Lány, but some numbers are replaced by a question mark and you have to work out the size yourself.
+- **Snakes:** a number is a snake's head. Drag from it across as many squares as it says. Snakes of the same length must not touch side by side, and together they fill the whole board.
+
+Both games have their own levels, trophies and medals.
+
+## Hall of fame and dark mode
+
+### Empty shelves won't fill themselves.
+
+![Shelves with trophies for Lány, Hidden and Snakes](docs/en/trophies.png)
+
+![Trophy detail, medals and the game in dark mode on a phone](docs/en/hall-of-fame.png)
+
+| Reward | How to get it |
+| --- | --- |
+| Classic trophy | every 25 levels played |
+| Diamond trophy | every 25 levels with full points |
+| Medals | 1, 10 and 50 levels, and 25 levels with full points, separately for Hidden and Snakes |
+| Badges | 12 challenges, such as 10 crowns in a row or 7 days without a hint |
+
+## So, just one level?
+
+That's what they all say.
+
+## Getting started
+
+Open `index.html` in a browser. There is nothing to install, and no server or internet connection is needed. You can switch to English in the settings.
+
+### Android
+
+Run `node android/build.mjs` to build the app for Android 8 and newer. It needs the Android SDK and Android Studio, and saves the finished APK to the `android` folder.
+
+## Controls
+
+| Action | Touch and mouse | Keyboard |
+| --- | --- | --- |
+| Mark a field | drag from corner to corner | arrows, Space starts and finishes |
+| Draw a snake | drag from the number | Space, arrows, Space |
+| Delete a field | tap it | Delete |
+| Undo | Undo button | Ctrl+Z |
+
+## Privacy
+
+Your progress and settings stay on your device. The game sends nothing anywhere.
+
+## Author and licence
+
+The main game is based on the Japanese puzzle **Shikaku**, and Snakes on **Fillomino**.
+
+Made by [tomoxdesign](https://github.com/tomoxdesign).
+
+All rights reserved, see [LICENSE](LICENSE). The Outfit typeface has its own SIL Open Font License, see [assets/outfit-LICENSE.txt](assets/outfit-LICENSE.txt).
