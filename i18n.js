@@ -39,6 +39,9 @@ window.LANGS = {
     share: 'Sdílet', saveImg: 'Uložit obrázek', challenge: 'Zvládneš to líp?', calmDone: 'Vyřešeno', calmClean: 'Bez nápovědy',
     gameWord: 'Hra', vibro: 'Vibrace', timer: 'Časomíra', look: 'Vzhled', auto: 'Podle zařízení', light: 'Světlý', dark: 'Tmavý',
     backTitle: 'Záloha postupu', backSave: 'Uložit', backLoad: 'Načíst', backUse: 'Nahradit můj postup', backFound: 'Záloha: level {n}, korunky {c}. Současný postup se přepíše.', backBad: 'Tohle není záloha hry Lány.', code: 'Kód', codeOk: 'Potvrdit', codeBad: 'Tenhle kód neplatí.',
+    install: 'Instalovat jako aplikaci',
+    installIos: ['Otevři v prohlížeči nabídku Sdílet.', 'Vyber Přidat na plochu a potvrď.', 'Aplikace začíná s prázdným postupem. Chceš-li pokračovat, ulož si v nastavení zálohu a v aplikaci ji načti.'],
+    installMenu: ['Otevři nabídku prohlížeče.', 'Vyber Instalovat nebo Přidat na plochu a potvrď.'],
     board: 'Herní plocha. Šipky posouvají kurzor, mezerník začne a dokončí pole, Delete pole smaže.'
   },
   en: {
@@ -80,6 +83,9 @@ window.LANGS = {
     share: 'Share', saveImg: 'Save image', challenge: 'Can you beat it?', calmDone: 'Solved', calmClean: 'No hints used',
     gameWord: 'Game', vibro: 'Vibration', timer: 'Timer', look: 'Appearance', auto: 'Same as device', light: 'Light', dark: 'Dark',
     backTitle: 'Progress backup', backSave: 'Save', backLoad: 'Load', backUse: 'Replace my progress', backFound: 'Backup: level {n}, crowns {c}. Your current progress will be replaced.', backBad: 'This is not a Lány backup.', code: 'Code', codeOk: 'Confirm', codeBad: 'This code is not valid.',
+    install: 'Install as an app',
+    installIos: ['Open the Share menu in your browser.', 'Choose Add to Home Screen and confirm.', 'The app starts with no progress. To carry on where you left off, save a backup in the settings and load it in the app.'],
+    installMenu: ['Open the browser menu.', 'Choose Install or Add to Home screen and confirm.'],
     board: 'Game board. Arrows move the cursor, Space starts and finishes a field, Delete removes it.'
   }
 };

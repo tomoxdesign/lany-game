@@ -10,6 +10,8 @@ Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na o
 
 **[Stáhnout nejnovější verzi pro Android (APK)](https://github.com/tomoxdesign/lany-game/releases/latest/download/lany-latest.apk)**
 
+**[Hrát v prohlížeči](https://tomoxdesign.github.io/lany-game/)**, odkud jde hra i nainstalovat jako aplikace
+
 ![Mapa levelů, rozehrané pole a výsledek na telefonu](docs/nahled.png)
 
 ## Proč si zahrát
@@ -69,7 +71,11 @@ To říkají všichni.
 
 ## Spuštění
 
-Stačí otevřít `index.html` v prohlížeči. Hra nic neinstaluje, nepotřebuje server ani internet.
+Stačí otevřít `index.html` v prohlížeči. Hra nepotřebuje server ani internet.
+
+### Instalace z prohlížeče
+
+Na [webu hry](https://tomoxdesign.github.io/lany-game/) je na mapě a v nastavení tlačítko **Instalovat jako aplikaci**. V Chrome a Edge spustí instalaci, na iPhonu, iPadu a ve Firefoxu pro Android ukáže návod. V prohlížečích, které instalaci neumí, se neukáže. Nainstalovaná hra funguje i bez internetu a sama se aktualizuje.
 
 ### Android
 
@@ -96,6 +102,7 @@ Aplikaci pro Android 8 a novější sestaví příkaz `node android/build.mjs`. 
 | `intro.js` | úvodní animace a její zvuk |
 | `i18n.js` | texty; nový jazyk vznikne zkopírováním bloku `en` a překladem |
 | `art.js`, `style.css` | ikony a vzhled |
+| `install.js`, `sw.js`, `manifest.webmanifest`, `icons/` | instalace z prohlížeče a hraní bez internetu; nový soubor hry je potřeba přidat i do seznamu v `sw.js` |
 | `admin.js` | panel pro správce |
 | `android/` | aplikace pro Android a její sestavení |
 

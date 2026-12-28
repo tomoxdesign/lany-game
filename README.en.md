@@ -10,6 +10,8 @@ You'll learn the rules in ten seconds. Stopping takes longer. Split the field in
 
 **[Download the latest Android version (APK)](https://github.com/tomoxdesign/lany-game/releases/latest/download/lany-latest.apk)**
 
+**[Play in your browser](https://tomoxdesign.github.io/lany-game/)**, where you can also install the game as an app
+
 *Lány* is Czech for "fields", the kind you plough.
 
 ![Level map, a field in progress and the result on a phone](docs/en/preview.png)
@@ -69,7 +71,11 @@ That's what they all say.
 
 ## Getting started
 
-Open `index.html` in a browser. There is nothing to install, and no server or internet connection is needed. You can switch to English in the settings.
+Open `index.html` in a browser. No server or internet connection is needed. You can switch to English in the settings.
+
+### Installing from the browser
+
+The [game's website](https://tomoxdesign.github.io/lany-game/) has an **Install as an app** button on the map and in the settings. In Chrome and Edge it starts the installation; on iPhone, iPad and Firefox for Android it shows instructions. Browsers that cannot install apps don't show it. The installed game works offline and updates itself.
 
 ### Android
 
