@@ -251,6 +251,7 @@ public class MainActivity extends Activity {
             case "js": return "text/javascript";
             case "css": return "text/css";
             case "png": return "image/png";
+            case "webp": return "image/webp";
             case "woff2": return "font/woff2";
             default: return "application/octet-stream";
         }
