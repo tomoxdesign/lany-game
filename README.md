@@ -31,14 +31,20 @@ Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na o
 - **Dnešní pole** s kalendářem, zmeškané dny jdou dohrát
 - **Náhodné pole** podle zvolené velikosti
 - **Dá se i prohrát:** tahy i čas mají svůj limit; na lehkou obtížnost a s vypnutou časomírou jen tahy
+- **Zamčená políčka:** každý pátý level Lánů má tmavá políčka, která musíš obejít
+- **Vlastní farma:** na velké louce si rozmístíš pole, stavby, cesty a ozdoby, kam chceš; zvířata chodí ve svých ohradách, traktory jezdí po cestách, domek jde rozšiřovat a co se nehodí, počká ve skladu; dokončené kapitoly přidávají další plodiny, stavby i pozemek a úroda dozrává, i když nehraješ
+- **Hry se odemykají postupně:** Skrytá čísla po 25 odehraných levelech, Hadi po 50 a Tečky po 75
+- **Denní úkoly a série výher** s odměnou v mincích
 - **Mince a obchod:** za body a dnešní pole dostáváš mince, za ně nápovědy, tahy a čas navíc nebo přeskočení levelu
-- **Barevná pole a hudba**, která se skládá sama a u každého levelu je jiná
+- **Pole v odstínech kapitoly a hudba:** tři skladby na výběr
 - **Nápovědy se šetří:** přibývají časem a za každý třetí nový level, na jeden level jdou použít nejvýš tři
 - **Sdílení** výsledků a pohárů obrázkem, řešení na něm není vidět
 - Tmavý vzhled, hra bez časomíry, vibrace a záloha postupu do souboru
 - Tutoriál, krok zpět a automatické ukládání
 - **8 jazyků:** čeština, slovenština, angličtina, němčina, polština, španělština, francouzština a italština
 - Ovládání dotykem, myší i klávesnicí
+
+![Farma s poli, zvířaty v ohradách, stroji a domky](docs/farma.webp)
 
 ## Speciální kola
 
@@ -110,6 +116,9 @@ Aplikace se při startu podívá na GitHub, jestli nevyšla novější verze, a 
 | `dots.js` | generátor levelů s tečkami |
 | `extras.js` | kapitoly, síň slávy, odznaky, kalendář, sdílení, vzhled, záloha |
 | `shop.js` | limit tahů a času, prohra, mince, obchod, přeskočení levelu, barvy polí |
+| `quests.js` | denní úkoly a série výher |
+| `farm.js`, `iso.js` | odemykání her, farma a její vykreslování |
+| `tools/farm` | 3D modely farmy a skripty, které z nich vyrobí obrázky v `assets/farm` |
 | `music.js` | hudba při hraní |
 | `cups.js` | kresby pohárů a medailí |
 | `intro.js` | úvodní animace a její zvuk |

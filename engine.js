@@ -17,10 +17,12 @@
     return h >>> 0;
   }
 
-  /* Rozdělí plochu na náhodné obdélníky o výměře 2..max. */
-  function partition(W, H, max, rnd) {
+  /* Rozdělí plochu na náhodné obdélníky o výměře 2..max. locks = zamčená políčka, kterým se obdélníky vyhnou; když to nejde, vrátí null. */
+  function partition(W, H, max, rnd, locks) {
     for (;;) {
       const used = new Uint8Array(W * H), out = [];
+      const shut = (x, y, w) => { for (let k = 0; k < w; k++) if (locks.includes(y * W + x + k)) return true; return false; };
+      if (locks) for (const k of locks) used[k] = 1;
       const fill = (r, v) => {
         for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) used[y * W + x] = v;
       };
@@ -32,6 +34,7 @@
         while (x + free < W && !used[at + free]) free++;
         for (let w = 1; w <= free; w++) for (let h = 1; y + h <= H && w * h <= max; h++) {
           const n = w * h;
+          if (locks && shut(x, y + h - 1, w)) break;
           if (n < 2) continue;
           const weight = (w === 1 || h === 1) ? (n > 5 ? 0.25 : 1) : (n > 12 ? 1 : 2.4);
           total += weight;
@@ -46,21 +49,23 @@
         fill(r, 1);
         out.push({ x: r.x, y: r.y, w: r.w, h: r.h });
       }
+      if (locks) return null;
     }
   }
 
   /* Řeší jen dedukcí, nikdy nehádá. Když uspěje, je řešení jediné.
      known: { indexČísla: obdélník } – pole, která už jsou správně umístěná. */
-  function solve(W, H, clues, known) {
+  function solve(W, H, clues, known, locks) {
     const at = new Int16Array(W * H).fill(-1);
     clues.forEach((c, i) => { at[c.cy * W + c.cx] = i; });
+    const shut = new Uint8Array(W * H); if (locks) for (const k of locks) shut[k] = 1;
     const cand = clues.map((c, i) => {
       const list = [];
       const add = (x, y, w, h) => {
         const cells = [];
         for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) {
           const k = b * W + a;
-          if (at[k] >= 0 && at[k] !== i) return;
+          if (shut[k] || (at[k] >= 0 && at[k] !== i)) return;
           cells.push(k);
         }
         list.push({ x, y, w, h, cells });
@@ -123,10 +128,22 @@
     });
   }
 
-  function generate(seed, W, H, max) {
+  /* Náhodná zamčená políčka; žádné volné políčko nesmí zůstat osamocené. */
+  function pickLocks(W, H, share, rnd) {
+    for (;;) {
+      const set = new Set(); while (set.size < Math.max(2, Math.round(W * H * share))) set.add((rnd() * W * H) | 0);
+      const free = (x, y) => x >= 0 && y >= 0 && x < W && y < H && !set.has(y * W + x); let ok = true;
+      for (let y = 0; y < H && ok; y++) for (let x = 0; x < W; x++) if (free(x, y) && !free(x - 1, y) && !free(x + 1, y) && !free(x, y - 1) && !free(x, y + 1)) { ok = false; break; }
+      if (ok) return [...set].sort((a, b) => a - b);
+    }
+  }
+
+  /* share = jaká část políček je zamčená; bez ní vznikne obyčejné pole. */
+  function generate(seed, W, H, max, share) {
     const rnd = rng(seed);
     for (;;) {
-      const rects = partition(W, H, max, rnd);
+      const locks = share ? pickLocks(W, H, share, rnd) : undefined, rects = partition(W, H, max, rnd, locks);
+      if (!rects) continue;
       const place = r => {
         r.cx = r.x + ((rnd() * r.w) | 0);
         r.cy = r.y + ((rnd() * r.h) | 0);
@@ -134,8 +151,8 @@
       };
       rects.forEach(place);
       for (let t = 0; t < 60; t++) {
-        const s = solve(W, H, rects);
-        if (s.solved) { plant(rects, rnd); return { W, H, rects }; }
+        const s = solve(W, H, rects, null, locks);
+        if (s.solved) { plant(rects, rnd); return locks ? { W, H, rects, locks } : { W, H, rects }; }
         s.cand.forEach((l, i) => { if (l.length > 1 && rnd() < 0.6) place(rects[i]); });
       }
     }

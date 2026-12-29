@@ -11,6 +11,9 @@ const chapterName = c => t('chapters')[(c - 1) % CH_COLORS.length];
 const BOSS_TIPS = 3; // nápovědy za velké pole
 const growFrom = (levels, a) => Object.fromEntries(['kids', 'teen', 'adult'].map(k => [k, (levels[k] || 1) + (k === a ? 1 : 0)]));
 const grown = (n, a) => S.track === 'main' && n >= S.from[a]; // větší pole od verze 1.9
+/* Kola se zamčenými políčky: každý pátý level Lánů kromě velkých polí. Platí až pro levely, které hráč před verzí 1.10 neodehrál. */
+const LOCK_EVERY = 5, LOCK_SHARE = { kids: .07, teen: .09, adult: .11 };
+const locked = (n, a = age()) => S.track === 'main' && n % LOCK_EVERY === 0 && !isBoss(n) && n >= S.lockFrom[a];
 function specOf(n, a = age()) {
   if (S.track === 'snake') {
     const q = SNAKE_STEPS[a], f = q.steps.find(e => n <= e[0]), [W, H, max] = f ? f.slice(1) : [...q.loop[n % q.loop.length], q.max];
@@ -20,7 +23,7 @@ function specOf(n, a = age()) {
     const q = DOT_STEPS[a], f = q.steps.find(e => n <= e[0]), [W, H, max] = f ? f.slice(1) : q.loop[n % q.loop.length];
     return isBoss(n) ? { W: W + 1, H: H + 1, max: max + 1 } : { W, H, max };
   }
-  const big = grown(n, a), s = Engine.levelSpec(n, a, big); if (!isBoss(n)) return s;
+  const big = grown(n, a), s = Engine.levelSpec(n, a, big); if (locked(n, a)) s.locks = LOCK_SHARE[a]; if (!isBoss(n)) return s;
   const d = a === 'kids' ? 1 : 2;
   return { W: Math.min(big ? 13 : 12, s.W + d), H: Math.min(big ? 20 : 18, s.H + d), max: s.max + d * 2 };
 }
@@ -42,10 +45,10 @@ const DOT_FREE = { kids: [[4, 4, 2], [4, 5, 3], [5, 5, 3], [5, 6, 4]], teen: [[5
 const DOT_COLORS = ['#4b8ff5', '#e9573f', '#36b36a', '#f2b90c', '#9a58c4', '#ff86bd', '#1fbfc4', '#9b6a43'];
 const HIDE = { kids: .25, teen: .35, adult: .45 }; // jaká část čísel se schová
 const solver = g => ({ snake: Snakes, dots: Dots }[g.track] || Engine);
-function makePuzzle(track, seed, { W, H, max }) {
+function makePuzzle(track, seed, { W, H, max, locks }) {
   if (track === 'snake') return Snakes.generate(seed, W, H, max);
   if (track === 'dots') return Dots.generate(seed, W, H, max);
-  const p = Engine.generate(seed, W, H, max);
+  const p = Engine.generate(seed, W, H, max, locks);
   return track === 'hidden' ? Engine.hide(p, seed, HIDE[age()]) : p;
 }
 function snakeSvg(p, W, H) {
@@ -56,7 +59,7 @@ function snakeSvg(p, W, H) {
 }
 const dotSvg = (p, W, H) => `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${p.map(c => (c % W + .5) + ',' + (Math.floor(c / W) + .5)).join(' ')}"/></svg>`;
 function drawTracks() {
-  $('tracks').replaceChildren(...TRACKS.map(k => { const b = button(k === S.track ? 'on' : '', t('tracks')[k], () => pickTrack(k)); b.setAttribute('aria-pressed', k === S.track); return b; }));
+  $('tracks').replaceChildren(...TRACKS.map(k => { const ok = isOpen(k), b = button(k === S.track ? 'on' : ok ? '' : 'shut', (ok ? '' : Art.icons.lock) + `<span>${t('tracks')[k]}</span>`, () => ok ? pickTrack(k) : lockedGame(k)); b.setAttribute('aria-pressed', k === S.track); if (!ok) b.setAttribute('aria-label', t('tracks')[k] + ', ' + t('lockedWord')); return b; }));
 }
 function pickTrack(k) {
   S.track = k; save(); texts(); home();
@@ -114,13 +117,16 @@ function recordWin() {
   if (G.W * G.H >= 130) s.big = 1;
   if (G.token) G.news.push(['skip', t('newSkip', { n: G.token })]);
   if (G.coins) G.news.push(['coin', t('newCoins', { n: G.coins })]);
+  G.news.push(...G.extra);
   if (G.gift) G.news.push(['bulb', t('gift', { n: G.gift })]);
-  if (G.mode === 'path' && isBoss(G.ref)) G.party.push({ chapter: chapterOf(G.ref) });
+  if (G.mode === 'path' && isBoss(G.ref)) G.party.push({ chapter: chapterOf(G.ref), plot: S.farm.all ? 0 : bossCount() });
+  if (G.mode === 'path') farmPush();
   for (const track of TRACKS) for (const [dia, seen, days] of [[false, 'wonSeen', 'wonDays'], [true, 'cupSeen', 'cupDays']]) {
     const have = cupCount(dia, track), box = cupStore(track);
     if (have > box[seen]) { for (let i = box[seen]; i < have; i++) box[days][i] = today; G.party.push({ cup: have - 1, dia, track }); }
     box[seen] = have;
   }
+  for (const tr of openGames()) G.party.push({ open: tr });
   const special = id => /^(hidden|snake|dots)\d$/.test(id), fresh = checkBadges().sort((a, b) => special(b) - special(a)); // medaile napřed
   fresh.slice(0, 2).forEach(id => G.news.push(['medal', t(special(id) ? 'newMedal' : 'newBadge', { b: badgeText(id)[0] })]));
   if (fresh.length > 2) G.news.push(['medal', t('moreBadges', { n: fresh.length - 2 })]);
@@ -140,12 +146,14 @@ function confetti(box) {
 function party(list, done) {
   const p = list[0], dlg = $('party');
   if (!p) { done(); return; }
-  const c = p.chapter;
-  $('partyArt').innerHTML = c ? `<div class="chbig" style="--amber:${chapterColor(c)}"><b>${c}</b></div>` : Cups.svg(p.cup, p.dia, false, p.track);
-  $('partyTitle').textContent = c ? t('chapterDone') : t(p.dia ? 'newDia' : 'newCup');
-  $('partyName').textContent = c ? chapterName(c) : cupName(p.cup, p.track);
-  $('partyText').textContent = c ? t('chapterNext', { n: c + 1, name: chapterName(c + 1) }) : cupText(p.cup, p.dia, p.track);
-  $('partyGo').textContent = t('goOn');
+  const c = p.chapter, o = p.open;
+  $('partyArt').innerHTML = o ? openArt(o) : c ? `<div class="chbig" style="--amber:${chapterColor(c)}"><b>${c}</b></div>` : Cups.svg(p.cup, p.dia, false, p.track);
+  $('partyTitle').textContent = o ? t('openTitle') : c ? t('chapterDone') : t(p.dia ? 'newDia' : 'newCup');
+  $('partyName').textContent = o ? t('tracks')[o] : c ? chapterName(c) : cupName(p.cup, p.track);
+  $('partyText').textContent = o ? t('openText')[o] : c ? (p.plot ? farmNews(p.plot) : '') + t('chapterNext', { n: c + 1, name: chapterName(c + 1) }) : cupText(p.cup, p.dia, p.track);
+  $('partyGo').textContent = t(o ? 'tryIt' : 'goOn'); $('partyShare').textContent = t(o ? 'updLater' : 'share');
+  $('partyGo').onclick = () => { if (o) dlg.onclose = () => { dlg.querySelectorAll('.conf').forEach(e => e.remove()); pickTrack(o); }; dlg.close(); }; // novou hru si jde hned vyzkoušet
+  $('partyShare').hidden = !!c; $('partyShare').onclick = () => o ? dlg.close() : shareCup(p.cup, p.dia, p.track);
   dlg.onclose = () => { dlg.querySelectorAll('.conf').forEach(e => e.remove()); party(list.slice(1), done); };
   dlg.showModal(); confetti(dlg); buzz([40, 60, 40, 60, 160]);
   [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * .1, .4, .11));
@@ -194,17 +202,18 @@ function room(tab = roomTab, tr = roomTrack) {
     }));
   } else {
     const h = Math.floor(st('time') / 3600), m = Math.floor(st('time') / 60) % 60, days = Object.keys(S.days).length + Object.keys(S.late).length;
-    const rows = { sSolved: S.solved, sLevels: doneCount(), sCrowns: crownCount(), sTime: (h ? h + ' h ' : '') + m + ' min', sNoHint: st('nohint'), sHints: st('hints'), sDays: days, sStreak: streak(), sBest: Math.max(st('bestStreak'), streak()), sRun: st('bestCrown') };
+    const rows = { sSolved: S.solved, sLevels: doneCount(), sCrowns: crownCount(), sTime: (h ? h + ' h ' : '') + m + ' min', sNoHint: st('nohint'), sHints: st('hints'), sDays: days, sStreak: streak(), sBest: Math.max(st('bestStreak'), streak()), sRun: st('bestCrown'), sWins: st('bestRun'), sFarm: S.farm.sold || 0 };
     box.replaceChildren(...Object.entries(rows).map(([k, v]) => { const e = div('stat'); e.innerHTML = '<b></b><span></span>'; e.firstChild.textContent = v; e.lastChild.textContent = t(k); return e; }));
   }
   const newest = tab === 'cups' ? Math.floor((tr === 'all' ? TRACKS : [tr]).reduce((s, k) => s + cupCount(false, k), 0) / 2) : 0; // u velké sbírky rovnou k nejnovějším
   box.scrollTop = newest > 3 ? box.querySelectorAll('.shelf')[newest].offsetTop - box.offsetTop - box.clientHeight / 2 : 0;
 }
+const shareCup = (i, dia, tr) => openShare({ cups: [[i, dia, false, tr]], title: t(dia ? 'diaShare' : 'cupShare'), name: cupName(i, tr), line: cupText(i, dia, tr) });
 function cupDetail(i, dia, tr = 'main') {
   const box = cupStore(tr), day = (dia ? box.cupDays : box.wonDays)[i], both = i < cupCount(true, tr) && i < cupCount(false, tr);
   $('cupArt').innerHTML = Cups.svg(i, dia, false, tr); $('cupTitle').textContent = cupName(i, tr);
   $('cupText').textContent = cupText(i, dia, tr) + (day ? ' ' + t('since', { d: showDay(day) }) : '');
-  $('cupShare').onclick = () => openShare({ cups: [[i, dia, false, tr]], title: t(dia ? 'diaShare' : 'cupShare'), name: cupName(i, tr), line: cupText(i, dia, tr) });
+  $('cupShare').onclick = () => shareCup(i, dia, tr);
   $('cupSet').hidden = !both;
   $('cupSet').onclick = () => openShare({ cups: [[i, false, false, tr], [i, true, false, tr]], title: t('setShare'), name: cupName(i, tr), line: t('setFor', { n: (i + 1) * Cups.each }) });
   $('cupDlg').showModal();
@@ -236,7 +245,7 @@ const dailyTitle = day => day === dayKey(new Date()) ? t('daily') : t('dayTitle'
 /* ---------- sdílení: obrázek se nakreslí do plátna ---------- */
 let shareData = null;
 async function shareCard(what) {
-  const cv = document.createElement('canvas'), c = cv.getContext('2d'), W = cv.width = 1080, H = cv.height = 1350, INK = '#333333', color = what.cups ? (what.cups.length === 1 && what.cups[0][1] ? '#8ad6f5' : CH_COLORS[0]) : G && (G.mode === 'path' || G.mode === 'replay') ? chapterColor(chapterOf(G.ref)) : CH_COLORS[0];
+  const cv = document.createElement('canvas'), c = cv.getContext('2d'), W = cv.width = 1080, H = cv.height = 1350, INK = '#333333', color = what.farm ? '#a5d653' : what.cups ? (what.cups.length === 1 && what.cups[0][1] ? '#8ad6f5' : CH_COLORS[0]) : G && (G.mode === 'path' || G.mode === 'replay') ? chapterColor(chapterOf(G.ref)) : CH_COLORS[0];
   await Promise.all(['600 40px Outfit', '800 40px Outfit'].map(f => document.fonts.load(f, 'lány 0ěš').catch(() => {})));
   const text = (s, x, y, size, weight = 600, align = 'left', fill = INK, max = 960) => {
     c.fillStyle = fill; c.textAlign = align;
@@ -248,7 +257,11 @@ async function shareCard(what) {
   shape(60, 76, 58, 58, 34, INK, 6); c.letterSpacing = '-4px'; text('lány', 134, 134, 104, 800); c.letterSpacing = '0px';
   shape(60, 270, 960, 740, 130, '#ffffff', 14);
   let line;
-  if (what.cups) {
+  if (what.farm) {
+    c.save(); c.beginPath(); c.roundRect(60, 270, 960, 740, [14, 14, 130, 14]); c.clip(); c.drawImage(what.farm, 60, 270); c.restore();
+    text(what.title, 60, 226, 54, 600); text(what.name, 60, 1140, 96, 800); text(what.line, 60, 1210, 42, 400);
+    line = what.title + ', ' + what.name + '. ' + what.line;
+  } else if (what.cups) {
     const n = what.cups.length, cols = n < 3 ? n : Math.max(2, Math.ceil(Math.sqrt(n * 1.35))), rows = Math.ceil(n / cols), w = Math.min(880 / cols, 660 / rows * .96, 600), h = w * 124 / 120;
     for (let k = 0; k < n; k++) {
       const img = new Image(), row = Math.floor(k / cols), inRow = Math.min(cols, n - row * cols), q = w * (n > 1 ? .9 : 1);
@@ -259,7 +272,7 @@ async function shareCard(what) {
     line = what.title.replace(/([^!])$/, '$1:') + ' ' + what.name + (what.line ? '. ' + what.line : '');
   } else {
     const g = what.game, q = Math.min(880 / g.W, 660 / g.H, 130), x0 = 540 - q * g.W / 2, y0 = 640 - q * g.H / 2, gap = q * .035;
-    if (g.track !== 'dots') for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) shape(x0 + x * q + gap, y0 + y * q + gap, q - 2 * gap, q - 2 * gap, 5, '#ececec', 5);
+    if (g.track !== 'dots') for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) shape(x0 + x * q + gap, y0 + y * q + gap, q - 2 * gap, q - 2 * gap, 5, g.locks && g.locks.includes(y * g.W + x) ? '#3a3a40' : '#ececec', 5);
     if (g.track === 'dots') g.rects.forEach((r, i) => r.p.forEach(k => { c.fillStyle = DOT_COLORS[i]; c.beginPath(); c.arc(x0 + (k % g.W + .5) * q, y0 + (Math.floor(k / g.W) + .5) * q, q * .29, 0, 7); c.fill(); }));
     else for (const r of g.rects) { // jen zadání, řešení se neprozrazuje
       text(String(clueText(r)), x0 + (r.cx + .5) * q, y0 + (r.cy + .5) * q + q * .15, q * .42, 600, 'center');
@@ -299,14 +312,18 @@ function cleanSave(d) { // z cizího souboru se převezmou jen známé a správn
   const cups = o => ({ cupSeen: num(obj(o).cupSeen, 0, 1e4, 0), cupDays: map(obj(o).cupDays, /^\d{1,4}$/, day), wonSeen: num(obj(o).wonSeen, 0, 1e4, 0), wonDays: map(obj(o).wonDays, /^\d{1,4}$/, day) });
   const levels = byAge(d.levels, v => num(v, 1, MAX_LEVEL + 1, 1)), old = growFrom(levels);
   return {
-    coins: num(d.coins, 0, 1e6, 30), items: Object.fromEntries(['moves', 'time', 'skip'].map(k => [k, num(obj(d.items)[k], 0, 999, 1)])), music: (d.music ?? d.sound) !== false,
+    coins: num(d.coins, 0, 1e6, 30), items: Object.fromEntries(['moves', 'time', 'skip'].map(k => [k, num(obj(d.items)[k], 0, 999, 1)])), music: (d.music ?? d.sound) !== false, tune: TUNES.includes(d.tune) ? d.tune : TUNES[0],
+    lockFrom: Object.fromEntries(AGES.map(a => [a, num(obj(d.lockFrom)[a], 1, MAX_LEVEL + 2, old[a])])), run: num(d.run, 0, 1e5, 0),
+    quests: day(obj(d.quests).day) ? { day: d.quests.day, n: Object.fromEntries(Object.keys(QUESTS).map(k => [k, num(obj(d.quests.n)[k], 0, 99, 0)])), all: +!!d.quests.all, ids: Array.isArray(d.quests.ids) && d.quests.ids.length === 3 && d.quests.ids.every(k => Object.hasOwn(QUESTS, k)) ? d.quests.ids : null } : null,
+    open: d.open && typeof d.open === 'object' ? Object.fromEntries(Object.keys(OPEN_AT).map(k => [k, +!!d.open[k]])) : null,
+    farm: cleanFarm(obj(d.farm), num, obj),
     from: Object.fromEntries(AGES.map(a => [a, num(obj(d.from)[a], 1, MAX_LEVEL + 2, old[a])])),
     track: TRACKS.includes(d.track) ? d.track : 'main', seen: { hidden: +!!obj(d.seen).hidden, snake: +!!obj(d.seen).snake, dots: +!!obj(d.seen).dots }, special: { hidden: cups(obj(d.special).hidden), snake: cups(obj(d.special).snake), dots: cups(obj(d.special).dots) },
     lang: Object.hasOwn(LANGS, d.lang) ? d.lang : null, age: AGES.includes(d.age) ? d.age : null, tut: !!d.tut,
     levels, stars: byAge(d.stars, o => map(o, N, v => num(v, 1, 3))), times: byAge(d.times, o => map(o, N, sec)),
     solved: num(d.solved, 0, 1e6, 0), sound: d.sound !== false, vibro: d.vibro !== false, calm: !!d.calm, theme: ['auto', 'light', 'dark'].includes(d.theme) ? d.theme : 'auto',
     days: map(d.days, DAY, sec), late: map(d.late, DAY, sec), saves: {}, tips: num(d.tips, 0, 999, TIP_START), tipAt: num(d.tipAt, 0, Date.now(), Date.now()),
-    stat: { ...Object.fromEntries(['time', 'hints', 'nohint', 'crownRun', 'bestCrown', 'clean', 'bestClean', 'bestStreak', 'fast', 'big'].map(k => [k, num(stat[k], 0, 1e9, 0)])), dirty: day(stat.dirty) || null, cleanDay: day(stat.cleanDay) || null },
+    stat: { ...Object.fromEntries(['time', 'hints', 'nohint', 'crownRun', 'bestCrown', 'clean', 'bestClean', 'bestStreak', 'fast', 'big', 'bestRun'].map(k => [k, num(stat[k], 0, 1e9, 0)])), dirty: day(stat.dirty) || null, cleanDay: day(stat.cleanDay) || null },
     badges: Object.fromEntries(BADGES.filter(b => day(obj(d.badges)[b[0]])).map(b => [b[0], d.badges[b[0]]])), cupSeen: num(d.cupSeen, 0, 1e4, 0), cupDays: map(d.cupDays, /^\d{1,4}$/, day), wonSeen: num(d.wonSeen, 0, 1e4, 0), wonDays: map(d.wonDays, /^\d{1,4}$/, day)
   };
 }
@@ -338,20 +355,22 @@ function applyTheme() {
 function buzz(p) { if (S.vibro && navigator.vibrate) try { navigator.vibrate(p); } catch {} }
 
 function extraTexts() {
-  const toggles = { sound: [S.sound, 'sound'], music: [S.music, 'music'], vibro: [S.vibro, 'vibro'], timer: [!S.calm, 'timer'] };
+  const toggles = { sound: [S.sound, 'sound'], vibro: [S.vibro, 'vibro'], timer: [!S.calm, 'timer'] };
   for (const id in toggles) { const [on, k] = toggles[id], b = $(id); b.textContent = t(k); b.className = 'btn' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on); }
   $('timer').disabled = age() === 'kids'; if (age() === 'kids') $('timer').className = 'btn';
+  $('setTune').replaceChildren(...['', ...TUNES].map(k => { // klepnutí skladbu rovnou pustí na ukázku
+    const on = k === (S.music ? S.tune : ''), b = button(on ? 'on' : '', t('tunes')[k || 'off'], () => { S.music = !!k; if (k) S.tune = k; save(); extraTexts(); Music.preview(!!k); });
+    b.setAttribute('aria-pressed', on); return b;
+  }));
   $('setTheme').replaceChildren(...['auto', 'light', 'dark'].map(k => button(k === S.theme ? 'on' : '', t(k), () => { S.theme = k; save(); applyTheme(); extraTexts(); })));
 }
 function initExtras() {
   if (S.stat.time === undefined) S.stat.time = Object.values(S.times).reduce((s, o) => s + Object.values(o).reduce((a, b) => a + b, 0), 0); // u dřívějších hráčů aspoň součet nejlepších časů
   applyTheme(); darkSys.addEventListener('change', applyTheme); checkBadges();
-  $('music').onclick = () => { S.music = !S.music; save(); extraTexts(); };
   $('vibro').onclick = () => { S.vibro = !S.vibro; save(); extraTexts(); buzz(40); };
   $('timer').onclick = () => { S.calm = !S.calm; save(); extraTexts(); if (G && S.calm && !G.won) { G.calm = true; titles(); } }; // zapnutí času platí až od dalšího pole
-  $('cupBtn').onclick = () => room(); $('roomBack').innerHTML = Art.icons.home; $('roomBack').onclick = () => home();
+  $('cupBtn').onclick = () => room('cups'); $('starBtn').onclick = $('crownBtn').onclick = () => room('stats'); $('tipBtn').onclick = openShop; $('roomBack').innerHTML = Art.icons.home; $('roomBack').onclick = () => home();
   document.querySelectorAll('#tabs .btn').forEach(b => { b.onclick = () => room(b.dataset.tab); });
-  $('partyGo').onclick = () => $('party').close();
   $('calPrev').onclick = () => { calAt = calAt[1] ? [calAt[0], calAt[1] - 1] : [calAt[0] - 1, 11]; drawCal(); };
   $('calNext').onclick = () => { calAt = calAt[1] < 11 ? [calAt[0], calAt[1] + 1] : [calAt[0] + 1, 0]; drawCal(); };
   $('calGo').onclick = () => { $('cal').close(); startDaily(); };
@@ -360,5 +379,5 @@ function initExtras() {
   $('shareSave').onclick = () => saveFile('lany.png', 'image/png', shareData.url);
   $('backSave').onclick = backup; $('backLoad').onclick = () => $('backFile').click();
   $('backFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) readBackup(f); };
-  $('settings').addEventListener('close', () => { $('backMsg').textContent = ''; $('backUse').hidden = true; });
+  $('settings').addEventListener('close', () => { Music.preview(false); $('backMsg').textContent = ''; $('backUse').hidden = true; });
 }

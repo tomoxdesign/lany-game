@@ -167,3 +167,35 @@ window.playIntro = function (splash, options) {
     requestAnimationFrame(frame);
   });
 };
+
+/* Přechod po výhře: pár kapek a barevná vlna, která přejede přes celou obrazovku a nechá za sebou čisté pozadí (paper). Vrátí funkci, která animaci přeskočí. */
+window.playFill = function (cv, color, paper, plip, done) {
+  'use strict';
+  const FALL = .42, RISE = 1.2, LAG = .38, END = RISE + LAG, cx = cv.getContext('2d'), d = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); cx.fillStyle = color;
+  const drops = Array.from({ length: 11 }, (_, i) => ({ x: i ? W * (.06 + Math.random() * .88) : W / 2, at: i * .06, r: 9 + Math.random() * 11, hit: false }));
+  const level = t => H + 30 - (H + 110) * Math.pow(Math.max(0, Math.min(1, (t - .3) / (RISE - .3))), 1.9);
+  let over = false, from = 0;
+  const finish = () => { if (over) return; over = true; cx.clearRect(0, 0, W, H); done(); };
+  function wave(y, alpha, high, phase, fill = color) {
+    cx.fillStyle = fill; cx.globalAlpha = alpha; cx.beginPath(); cx.moveTo(0, H);
+    for (let x = 0; x <= W + 12; x += 12) cx.lineTo(x, y + Math.sin(x * .013 + phase) * high + Math.sin(x * .029 - phase * 1.4) * high * .45);
+    cx.lineTo(W + 12, H); cx.fill(); cx.globalAlpha = 1; cx.fillStyle = color;
+  }
+  function frame(now) {
+    if (over) return;
+    from = from || now; const t = (now - from) / 1000, y = level(t);
+    if (t >= END) { finish(); return; }
+    cx.clearRect(0, 0, W, H);
+    for (const p of drops) {
+      const k = (t - p.at) / FALL, py = k * k * H; if (k < 0 || p.hit) continue;
+      if (py > Math.min(H, y)) { p.hit = true; plip(p.r, Math.min(1, t / RISE)); continue; }
+      cx.beginPath(); cx.arc(p.x, py, p.r, -.35, Math.PI + .35); cx.quadraticCurveTo(p.x - p.r * .7, py - p.r, p.x, py - p.r * (1.8 + k * 1.6)); cx.quadraticCurveTo(p.x + p.r * .7, py - p.r, p.x + p.r * .94, py - p.r * .34); cx.fill();
+    }
+    wave(y - 20, .5, 15, t * 7 + 2); wave(y, 1, 12, t * 8);
+    const behind = level(t - LAG); wave(behind - 16, .5, 13, t * 7 + 4, paper); wave(behind, 1, 12, t * 8 + 1, paper);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return finish;
+};

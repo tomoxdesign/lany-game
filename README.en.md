@@ -33,14 +33,20 @@ You'll learn the rules in ten seconds. Stopping takes longer. Split the field in
 - **Daily field** with a calendar, so you can go back to the days you missed
 - **Random field** in the size you choose
 - **You can lose:** moves and time are limited; on easy or with the timer off, only moves are
+- **Locked squares:** every fifth level of Lány has dark squares you have to go around
+- **Your own farm:** place fields, buildings, paths and decorations anywhere on a big meadow; animals roam their pens, tractors drive along the paths, the house can be upgraded and spare things wait in storage; finished chapters add crops, buildings and land, and everything keeps growing while you are away
+- **Games unlock one by one:** Hidden after 25 completed levels, Snakes after 50 and Dots after 75
+- **Daily tasks and winning streaks** that earn coins
 - **Coins and a shop:** points and daily fields earn coins, which buy hints, extra moves, extra time and level skips
-- **Colourful fields and music** that composes itself, different for every level
+- **Fields in shades of the chapter colour and music:** three tunes to choose from
 - **Hints are precious:** you earn them over time and for every third new level, with at most three per level
 - **Share** results and trophies as a picture that never shows the solution
 - Dark mode, play without a timer, vibration and saving your progress to a file
 - Tutorial, undo and automatic saving
 - **8 languages:** English, Czech, Slovak, German, Polish, Spanish, French and Italian
 - Touch, mouse and keyboard controls
+
+![A farm with fields, animals in pens, machines and houses](docs/farma.webp)
 
 ## Special rounds
 

@@ -16,7 +16,7 @@ function checkLose() {
   if (!G || G.won || G.lost || G.auto || G.mode === 'tut') return;
   const why = movesLeft() <= 0 ? 'moves' : timed() && G.sec >= timeLimit(G) ? 'time' : '';
   if (!why) return;
-  G.lost = why; drag = null; pid = null; cursor = null; drawSel(); showTime();
+  G.lost = why; runLost(); drag = null; pid = null; cursor = null; drawSel(); showTime();
   delete S.saves[G.slot]; S.seen.limit = 1; save(); // kdo odejde, začíná level znovu
   [392, 330, 262].forEach((f, i) => tone(f, i * .16, .3, .1)); buzz([60, 60, 120]);
   drawLose(); $('lose').showModal();
@@ -24,8 +24,8 @@ function checkLose() {
 function drawLose() {
   const k = G.lost, full = G.placed.filter(fine).reduce((s, r) => s + sizeOf(r), 0);
   $('loseTitle').textContent = t(k === 'moves' ? 'lostMoves' : 'lostTime');
-  $('loseText').textContent = t('lostText', { n: Math.floor(full / (G.W * G.H) * 100) });
-  $('loseBar').style.width = full / (G.W * G.H) * 100 + '%';
+  $('loseText').textContent = t('lostText', { n: Math.floor(full / cellCount() * 100) }) + (G.runWas > 1 ? ' ' + t('runEnds', { n: G.runWas }) : '');
+  $('loseBar').style.width = full / cellCount() * 100 + '%';
   offer($('loseMore'), k, t(k === 'moves' ? 'addMoves' : 'addTime', { n: k === 'moves' ? MORE_MOVES : MORE_TIME }));
   offer($('loseSkip'), 'skip', t('skipLevel')); $('loseSkip').hidden = G.mode !== 'path';
   $('loseCoins').innerHTML = `${Art.icons.coin}<b>${S.coins}</b>`; $('loseCoins').setAttribute('aria-label', t('coins', { n: S.coins }));
@@ -39,7 +39,7 @@ function offer(b, item, text) { // tlačítko ukáže zásobu, bez ní cenu
 function goOn() { // pokračování po prohře
   const k = G.lost; if (!spend(k)) return;
   if (k === 'moves') G.moreMoves += MORE_MOVES; else G.moreTime += MORE_TIME;
-  G.lost = ''; $('lose').close(); showTime(); persist(); save(); draw(); pop(5); $('board').focus({ preventScroll: true });
+  G.lost = ''; runBack(); $('lose').close(); showTime(); persist(); save(); draw(); pop(5); $('board').focus({ preventScroll: true });
 }
 function skipLevel() {
   if (!G || G.mode !== 'path' || G.won || !spend('skip')) return;
@@ -56,7 +56,7 @@ function spend(item) { // vezme kus ze zásoby, jinak ho rovnou zaplatí
 }
 /* Odměna za výhru. before = body, které hráč za level měl; platí se jen zlepšení, aby se nevyplatilo hrát totéž dokola. */
 function reward(before, newDay) {
-  let coins = 0, token = 0;
+  let coins = 0, token = 0; G.extra = [];
   if (G.mode === 'path' || G.mode === 'replay') {
     coins = Math.max(0, G.stars - before) * (isBoss(G.ref) ? COIN_BOSS : 1);
     if (isBoss(G.ref) && G.stars === 3 && before < 3) token++;
@@ -64,6 +64,7 @@ function reward(before, newDay) {
     coins = newDay ? G.slot === 'daily' ? COIN_DAILY : COIN_LATE : 0;
     if (newDay && G.slot === 'daily' && streak() % SKIP_STREAK === 0) token++;
   } else if (G.mode === 'free') coins = 1;
+  coins += runWin(G.mode === 'path' || newDay) + questWin();
   S.coins += coins; S.items.skip += token; G.coins = coins; G.token = token;
 }
 function openShop() { drawShop(); $('shop').showModal(); }
@@ -88,8 +89,9 @@ function drawWallet() {
 }
 
 /* ---------- barvy polí ---------- */
-const FIELD_COLORS = ['#ffb52e', '#7fcf6a', '#ff8f7a', '#b9a0f5', '#66bdf5', '#f79ccb', '#4fd0bd', '#d9d64f'];
-/* Barva záleží jen na poloze čísel, nic tedy neprozradí. Stejné barvy jsou co nejdál od sebe. */
+// odstíny barvy kapitoly: samotná, světlejší a o kousek tmavší
+const FIELD_COLORS = [[100, 'white'], [58, 'white'], [88, 'black'], [40, 'white'], [78, 'white'], [94, 'black'], [48, 'white'], [68, 'white']].map(([n, c]) => `color-mix(in srgb,var(--amber) ${n}%,${c})`);
+/* Barva záleží jen na poloze čísel, nic tedy neprozradí. Stejné odstíny jsou co nejdál od sebe. */
 function paintClues(g) {
   const used = FIELD_COLORS.map(() => []);
   return g.rects.map((r, i) => {
