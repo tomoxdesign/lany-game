@@ -166,6 +166,32 @@
   const act = (text, fn, cls) => btn(text, () => { sure = ''; dlg.close(); fn(); }, cls); // zavře panel a provede
   const edit = (text, fn) => btn(text, () => { sure = ''; fn(); draw2(); });              // provede a panel nechá
   const danger = (text, fn) => btn(sure === text ? 'Opravdu? Klepni znovu' : text, () => { if (sure !== text) { sure = text; draw2(); return; } sure = ''; fn(); });
+  const setCoins = v => { S.coins = v; save(); drawWallet(); if (!$('farm').hidden) drawFarm(); else if (!G && !$('home').hidden) home(); };
+  /* Vzorová farma na čtverci 44 × 44: nahoře dvůr a ohrady, dole pole, park a sad, mezi nimi cesty. Většina polí je zralá, ať hrají barvami. */
+  function showFarm() {
+    S.farm.all = 1; S.farm.land = LAND_BUY; S.farm.items ||= []; const now = Date.now(), o = Math.floor((landSize() - 44) / 2), miss = [];
+    for (const i of things()) { if (ready(i)) takeGoods(i); toStore(i, i.n || 1); } S.farm.items = []; S.farm.weeds = []; let turn = 0;
+    const put = (k, x, y, more = {}) => {
+      const i = { k, x: x + o, y: y + o, ...more }; if (!fits(i, i.x, i.y)) { miss.push(k + ' ' + x + ',' + y); return; }
+      for (let n = i.n || 1; n; n--) fromStore(storeId(i)); if (i.k === 'field' ? i.c : THINGS[k].h) i.at = now - (i.c ? /poppy|corn|tomato/.test(i.c) ? .6 : 1 : turn++ * 37 % 80 / 100) * (i.c ? CROPS[i.c] : THINGS[k]).h * HOUR; S.farm.items.push(i);
+    };
+    const line = (k, x0, y0, x1, y1, skip) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) if (!skip?.(x, y)) put(k, x, y); };
+    line('gravel', 0, 14, 43, 15); line('dirt', 21, 0, 22, 43, (x, y) => y === 14 || y === 15); // hlavní cesty
+    put('house', 8, 3, { lv: 3 }); line('brick', 9, 7, 10, 13); ['rose', 'poppies', 'lavenders', 'tulips', 'rose', 'poppies', 'lavenders'].forEach((k, n) => { put(k, 8, 7 + n); put(k, 11, 7 + n); }); // dům a dvůr
+    put('barn', 14, 2); put('silo', 18, 2); put('silo', 18, 4); line('cobble', 14, 5, 20, 6); put('trailer', 14, 8); put('plough', 17, 9); put('tractor', 18, 8); put('tank', 14, 11); put('pickup', 17, 11); put('mill', 4, 0); put('kennel', 13, 3); put('hay', 13, 5); put('hay', 13, 6, { r: 1 });
+    put('greenhouse', 1, 4); put('greenhouse', 4, 4); put('hen', 1, 8); put('well', 6, 7); put('rabbit', 5, 9); put('rabbit', 6, 9); for (const x of [1, 3, 5]) put('hive', x, 12);
+    for (const [k, x, y] of [['birch', 1, 1], ['tree', 7, 1], ['sakura', 12, 1], ['birch', 20, 0], ['tree', 0, 6], ['bush', 7, 5], ['bush', 12, 8], ['sakura', 7, 11], ['bush', 12, 12]]) put(k, x, y);
+    put('cow', 24, 1, { n: 6 }); put('horse', 31, 1, { n: 4 }); put('sheep', 37, 1, { n: 5 }); put('pig', 24, 8, { n: 4 }); put('hen', 31, 9); put('pond', 37, 9); line('path', 24, 7, 42, 7); // ohrady
+    for (const [k, x, y] of [['hay', 30, 5], ['hay', 30, 6], ['tree', 35, 9], ['birch', 41, 9], ['sakura', 35, 12], ['bush', 41, 12], ['bench', 36, 13], ['rose', 30, 9], ['rose', 30, 11], ['tree', 23, 0], ['tree', 43, 5]]) put(k, x, y);
+    const crops = Object.keys(CROPS); [[1, 17], [11, 17], [1, 28], [11, 28]].forEach(([x, y], b) => { for (let n = 0; n < 16; n++) put('field', x + n % 4 * 2, y + (n >> 2) * 2, { c: crops[b * 2 + (n >> 3)] }); }); [[1, 40], [11, 40]].forEach(([x, y], b) => { for (let n = 0; n < 8; n++) put('field', x + n % 4 * 2, y + (n >> 2) * 2, { c: crops[8 + b] }); }); // pole
+    line('path', 9, 16, 10, 43); line('path', 0, 26, 20, 26, x => x === 9 || x === 10); put('combine', 1, 36); put('hay', 6, 37); put('hay', 7, 38, { r: 1 }); put('scarecrow', 0, 20); put('scarecrow', 19, 20); put('scarecrow', 0, 31); put('scarecrow', 19, 31); line('fence', 20, 17, 20, 43, (x, y) => y === 26); put('lavenders', 12, 37); put('poppies', 14, 37); put('tulips', 16, 37); put('rose', 18, 37);
+    line('tiles', 31, 20, 34, 23, (x, y) => x > 31 && x < 34 && y > 20 && y < 23); put('fountain', 32, 21); line('tiles', 32, 16, 33, 19); line('tiles', 32, 24, 33, 28); line('wood', 23, 21, 30, 22); line('wood', 35, 21, 38, 22); put('gazebo', 39, 21); put('pond', 25, 17); put('puddle', 38, 25); put('market', 36, 16); put('market', 29, 16); // park
+    for (const [k, x, y, r] of [['sakura', 30, 19], ['sakura', 35, 19], ['sakura', 30, 24], ['sakura', 35, 24], ['bench', 31, 18, 1], ['bench', 34, 18, 1], ['bench', 31, 25, 1], ['bench', 34, 25, 1], ['lamp', 31, 16], ['lamp', 34, 16], ['lamp', 30, 23], ['lamp', 35, 23], ['birch', 41, 18], ['birch', 24, 24], ['bush', 42, 24], ['rocks', 41, 26]]) put(k, x, y, r ? { r } : {});
+    ['poppies', 'tulips', 'lavenders', 'rose'].forEach((k, n) => { put(k, 25 + n, 24); put(k, 25 + n, 26); }); line('steps', 23, 29, 43, 29);
+    ['apple', 'cherry', 'pear', 'plum'].forEach((k, n) => { for (let y = 0; y < 5; y++) put(k, 25 + n * 3, 31 + y * 3 - (y > 3 ? 1 : 0)); }); line('fence', 23, 30, 23, 43); line('fence', 36, 31, 36, 43); line('pave', 38, 30, 39, 43); for (const y of [31, 35, 39, 42]) { put('birch', 41, y); put('lamp', 37, y); } put('bench', 40, 33, { r: 1 }); put('bench', 40, 37, { r: 1 }); // sad
+    for (const [x, y] of [[4, 16], [15, 16], [4, 13], [16, 13], [25, 13], [33, 13], [42, 13], [24, 16], [42, 16]]) put('lamp', x, y);
+    save(); openFarm(); const p = mapAt(o + 22, o + 22), cv = $('farmMap'); cam.x = p[0]; cam.y = p[1]; cam.z = Math.max(farZoom(), Math.min(1, Math.max(cv.clientWidth / 2400, cv.clientHeight / 1400))); clampCam(); drawFarm(); return miss;
+  }
   function stepper(label, value, min, max, set) {
     const input = el('input', 'field-in'); input.type = 'number'; input.inputMode = 'numeric'; input.value = value; input.setAttribute('aria-label', label);
     const put = v => { sure = ''; set(Math.max(min, Math.min(max, Math.round(v) || min))); draw2(); };
@@ -214,7 +240,9 @@
       head('Farma a odemykání her'),
       row(act('Otevřít farmu', openFarm), edit('Odemknout celou', () => { S.farm.all = 1; save(); if (!G) home(); })),
       row(edit('Posunout o hodinu', () => { for (const i of things()) if (i.at) i.at -= HOUR; save(); if (!G && !$('home').hidden) home(); }), edit('Všechno dozraje', () => { for (const i of things()) if (i.at) i.at -= HOUR * 24; save(); if (!G && !$('home').hidden) home(); })),
-      edit('Přidat 1000 mincí', () => { S.coins += 1000; save(); if (!G) home(); }),
+      stepper('Mince', S.coins, 0, 999999, setCoins),
+      row(edit('Přidat 1000 mincí', () => setCoins(Math.min(999999, S.coins + 1000))), edit('Přidat 10 000 mincí', () => setCoins(Math.min(999999, S.coins + 10000)))),
+      danger('Poskládat krásnou farmu', () => { dlg.close(); showFarm(); }), el('p', 'small', 'Vezme věci z louky i ze skladu a přehledně je rozmístí, co chybí, doplní. Co zbude, najdeš ve skladu.'),
       row(edit('Nechat růst plevel', () => { S.farm.weedAt = Date.now() - WEED * WEEDS; growWeeds(); save(); }), act('Sdílení farmy', () => { if (farmOpen()) { openFarm(); shareFarm(); } })),
       row(edit('Zvětšit dům', () => { const i = things().find(q => q.k === 'house' && (q.lv || 0) < 3); if (i && !growTo(i, { lv: (i.lv || 0) + 1 })) say8(t('houseRoom')); save(); }), edit('Od všeho kus do skladu', () => { for (const k in THINGS) toStore({ k }); save(); })),
       edit('Celá louka', () => { S.farm.all = 1; S.farm.land = LAND_BUY; save(); }),
@@ -240,7 +268,7 @@
       row(btn('Bez omezení', () => { S.tipFree = !S.tipFree; save(); showTips(); draw2(); }, S.tipFree ? 'on' : ''), edit('Posunout o hodinu', () => { S.tipAt -= TIP_EVERY; refill(); save(); showTips(); })),
       el('p', 'small', wait),
       head('Obchod'),
-      stepper('Mince', S.coins, 0, 999999, v => { S.coins = v; save(); drawWallet(); }),
+      stepper('Mince', S.coins, 0, 999999, setCoins),
       stepper('Přeskočení levelu', S.items.skip, 0, 999, v => { S.items.skip = v; save(); showTips(); }),
       stepper('Tahy navíc', S.items.moves, 0, 999, v => { S.items.moves = v; save(); }),
       stepper('Čas navíc', S.items.time, 0, 999, v => { S.items.time = v; save(); }),

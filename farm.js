@@ -22,9 +22,9 @@ const lockedGame = tr => showLock(openArt(tr), t('tracks')[tr], t('openAt', { n:
 
 /* ---------- farma: louka, na kterou si hráč sám rozmisťuje pole, zvířata a stavby ---------- */
 const HOUR = 3600e3, WIN_PUSH = 10 * 60e3, CELL = 3, LAND_MAX = 80, FARM_TOP = 9, LAND_BUY = 5, WEED = 3 * HOUR, WEEDS = 8; // nový level posune celou farmu o 10 minut
-/* w = políček na stranu, ch = po které dokončené kapitole, step = o kolik zdraží každý další kus, h = za kolik hodin dá gain mincí */
+/* w = políček na stranu, ch = po které dokončené kapitole, step = o kolik zdraží každý další kus (nejvýš na top), h = za kolik hodin dá gain mincí */
 const THINGS = { // turn = jde otáčet
-  field: { tab: 'grow', w: 2, ch: 1, price: 10, step: 5, max: 120 }, apple: { tab: 'grow', w: 1, ch: 1, price: 50, step: 15, h: 8, gain: 6 }, cherry: { tab: 'grow', w: 1, ch: 2, price: 60, step: 18, h: 5, gain: 5 }, pear: { tab: 'grow', w: 1, ch: 3, price: 80, step: 22, h: 10, gain: 11 }, plum: { tab: 'grow', w: 1, ch: 4, price: 90, step: 25, h: 7, gain: 9 },
+  field: { tab: 'grow', w: 2, ch: 1, price: 10, step: 5, top: 60 }, apple: { tab: 'grow', w: 1, ch: 1, price: 50, step: 15, h: 8, gain: 6 }, cherry: { tab: 'grow', w: 1, ch: 2, price: 60, step: 18, h: 5, gain: 5 }, pear: { tab: 'grow', w: 1, ch: 3, price: 80, step: 22, h: 10, gain: 11 }, plum: { tab: 'grow', w: 1, ch: 4, price: 90, step: 25, h: 7, gain: 9 },
   hen: { tab: 'animal', w: 3, ch: 1, price: 40, step: 20, h: 2, gain: 3, turn: 1 }, rabbit: { tab: 'animal', w: 1, ch: 2, price: 70, step: 20, h: 3, gain: 4, turn: 1 }, cow: { tab: 'animal', pen: 1, ch: 2, price: 120, step: 30, h: 4, gain: 8 }, pig: { tab: 'animal', pen: 1, ch: 3, price: 140, step: 35, h: 5, gain: 10 },
   hive: { tab: 'animal', w: 1, ch: 3, price: 160, step: 40, h: 4, gain: 9, turn: 1 }, sheep: { tab: 'animal', pen: 1, ch: 4, price: 200, step: 50, h: 6, gain: 14 }, horse: { tab: 'animal', pen: 1, ch: 5, price: 260, step: 65, h: 8, gain: 21 }, pond: { tab: 'animal', w: 3, ch: 5, price: 350, step: 90, h: 6, gain: 22, turn: 1 },
   plough: { tab: 'mach', w: 1, ch: 1, price: 40, turn: 1 }, trailer: { tab: 'mach', w: 2, ch: 1, price: 80, turn: 1 }, tank: { tab: 'mach', w: 2, ch: 2, price: 90, turn: 1 }, pickup: { tab: 'mach', w: 2, ch: 2, price: 220, turn: 1, on: 'road', v: 1.9 }, tractor: { tab: 'mach', w: 2, ch: 3, price: 300, turn: 1, on: 'road', v: 1.3 }, tractor2: { tab: 'mach', w: 2, ch: 3, price: 300, turn: 1, on: 'road', v: 1.3 }, combine: { tab: 'mach', w: 3, ch: 5, price: 600, turn: 1, on: 'field', v: .8 },
@@ -47,7 +47,7 @@ const things = () => S.farm.items || [];
 const stored = k => Object.entries(S.farm.store || {}).reduce((s, [id, n]) => s + (id.split(':')[0] === k ? n : 0), 0);
 const placed = k => things().reduce((s, i) => s + (i.k === k ? i.n || 1 : 0), 0);
 const owned = k => placed(k) + stored(k);
-const priceOf = k => THINGS[k].price + (THINGS[k].step || 0) * owned(k);
+const priceOf = k => Math.min(THINGS[k].top || 1e9, THINGS[k].price + (THINGS[k].step || 0) * owned(k));
 const refund = i => Math.floor((THINGS[i.k].price + HOUSES.slice(1, 1 + (i.lv || 0)).reduce((s, h) => s + h.price, 0)) / 2);
 let plus8 = null; // co zrovna zvedá výdělek; přepočítá se, jen když se farma změní
 const plus = () => { const a = things(); if (!plus8 || plus8.a !== a || plus8.n !== a.length) { const lv = a.reduce((m, i) => Math.max(m, i.lv || 0), 0); plus8 = { a, n: a.length, barn: placed('barn') ? .8 : 1, field: (placed('mill') ? 1.2 : 1) * (1 + HOUSE_PLUS * lv), other: (placed('market') ? 1.2 : 1) * (1 + HOUSE_PLUS * lv) }; } return plus8; };
@@ -116,7 +116,7 @@ function pullWeed(q) { S.farm.weeds = S.farm.weeds.filter(o => o !== q); S.coins
 
 /* ---------- stav obrazovky ---------- */
 const cam = { x: 0, y: 0, z: 1 }, farmCam = cam, farmAct = () => act8;
-let act8 = null;      // rozdělaná práce: { t: 'place', k, x, y, r, n, lv, item | from } | { t: 'edit' } | { t: 'sow', c } | { t: 'land' } | { t: 'join', k, item, from } | { t: 'up', item }
+let act8 = null;      // rozdělaná práce: { t: 'place', k, x, y, r, n, lv, item | from } | { t: 'edit' } | { t: 'sow', c } | { t: 'land' } | { t: 'join', k, item, from } | { t: 'up', item } | { t: 'dig', item }
 let panel8 = null;    // otevřená nabídka: 'shop' | 'crops' | 'store'
 let shopTab = 'grow', dirty8 = true, cur8 = null, raf8 = 0, last8 = 0, tip8 = '', look8 = null; // look8 = věc, u které dole běží čas
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -143,7 +143,8 @@ function loop8(now) {
 
 /* ---------- pohyb: zvířata chodí ve své ohradě, stroje jezdí po cestách a polích ---------- */
 const DIR = [[1, 0], [0, 1], [-1, 0], [0, -1]], herds = new WeakMap(), drives = new WeakMap(); // směr 0–3 je zároveň otočení obrázku
-const still8 = () => !!act8 && act8.t !== 'sow'; // při stavění všechno stojí na svém místě
+const quiet8 = a => !a || a.t === 'sow' || a.t === 'dig'; // nestaví se, farma žije dál
+const still8 = () => !quiet8(act8); // při stavění všechno stojí na svém místě
 let ways8 = null; // políčka, po kterých se dá jet
 const rnd = (a, b) => a + Math.random() * (b - a);
 function herd(i) { // zvířata jedné ohrady nebo kurníku, souřadnice od rohu ohrady
@@ -240,7 +241,7 @@ function ground8(c, n, sharp, [x, y, w, h], seen, still, held) {
   c.drawImage(m.w, -m.X, -EDGE * 30 - 100, m.w.width / m.q, m.w.height / m.q);
 }
 function paint8(now, view) { // view = obrázek ke sdílení místo mapy na obrazovce
-  const cv = view ? view.cv : $('farmMap'), r = view ? 1 : Math.min(2.5, devicePixelRatio || 1), W = view ? cv.width : cv.clientWidth, H = view ? cv.height : cv.clientHeight, cam = view || farmCam, act8 = view ? null : farmAct(), still = !!act8 && act8.t !== 'sow'; if (!W) return;
+  const cv = view ? view.cv : $('farmMap'), r = view ? 1 : Math.min(2.5, devicePixelRatio || 1), W = view ? cv.width : cv.clientWidth, H = view ? cv.height : cv.clientHeight, cam = view || farmCam, act8 = view ? null : farmAct(), still = !quiet8(act8); if (!W) return;
   if (cv.width !== Math.round(W * r) || cv.height !== Math.round(H * r)) { cv.width = Math.round(W * r); cv.height = Math.round(H * r); }
   const n = landSize(), z = cam.z, dark = document.documentElement.dataset.theme === 'dark', held = act8?.t === 'place' ? act8.item : null;
   const seen = (x, y, m) => Math.abs(x - cam.x) < W / 2 / z + m && Math.abs(y - cam.y) < H / 2 / z + m, aim = c => { c.setTransform(r, 0, 0, r, 0, 0); c.translate(W / 2, H / 2); c.scale(z, z); c.translate(-cam.x, -cam.y); };
@@ -265,7 +266,7 @@ function paint8(now, view) { // view = obrázek ke sdílení místo mapy na obra
     const w = wideOf(act8), ok = fits(act8, act8.x, act8.y, held); c.beginPath(); diamond(c, act8.x, act8.y, w); c.fillStyle = ok ? '#ffffff99' : '#e8412caa'; c.fill(); c.lineWidth = 2; c.strokeStyle = ok ? '#fff' : '#a3200f'; c.stroke();
     const g = held ? { ...held, x: act8.x, y: act8.y, r: act8.r, n: act8.n } : act8; if (held) herds.set(g, herds.get(held) || []); parts8(g, now, true, (d, ...a) => add(d + .2, a[0], a[1], a[2], a[3], a[4], a[5], true));
   }
-  const pick = act8?.t === 'join' || act8?.t === 'up' ? act8.item : null; if (act8?.t === 'join') for (const i of roomy(act8.k)) { c.beginPath(); diamond(c, i.x, i.y, wideOf(i)); c.fillStyle = i === pick ? '#ffffffb0' : '#ffffff50'; c.fill(); c.lineWidth = i === pick ? 5 : 2; c.strokeStyle = '#fff'; c.stroke(); } else if (pick) { c.beginPath(); diamond(c, pick.x, pick.y, wideOf(pick)); c.fillStyle = '#ffffff99'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke(); }
+  const pick = /^(join|up|dig)$/.test(act8?.t) ? act8.item : null; if (act8?.t === 'join') for (const i of roomy(act8.k)) { c.beginPath(); diamond(c, i.x, i.y, wideOf(i)); c.fillStyle = i === pick ? '#ffffffb0' : '#ffffff50'; c.fill(); c.lineWidth = i === pick ? 5 : 2; c.strokeStyle = '#fff'; c.stroke(); } else if (pick) { c.beginPath(); diamond(c, pick.x, pick.y, wideOf(pick)); c.fillStyle = '#ffffff99'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke(); }
   flat.sort((a, b) => a[0] - b[0]); for (const [, k, x, y, t, f] of flat) Iso.put(c, k, x, y, t, f);
   const blades = (x, y, t) => { const p = spin3([1.85, 0, 4.45], t); c.save(); c.translate(x + p[0], y + p[1]); c.transform(.866, t % 2 ? .5 : -.5, 0, 1, 0, 0); c.rotate(now * .7 + .4); Iso.put(c, 'blades', 0, 0); c.restore(); };
   list.sort((a, b) => a[0] - b[0]);
@@ -279,7 +280,7 @@ function paint8(now, view) { // view = obrázek ke sdílení místo mapy na obra
   if (dark) { c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#0d153866'; c.fillRect(0, 0, cv.width, cv.height); c.restore(); c.save(); c.globalCompositeOperation = 'lighter'; for (const [x, y, q] of lights) { const g = c.createRadialGradient(x, y, 0, x, y, q); g.addColorStop(0, '#ffc85a88'); g.addColorStop(1, '#ffc85a00'); c.fillStyle = g; c.fillRect(x - q, y - q, 2 * q, 2 * q); } c.restore(); } // v tmavém vzhledu je na farmě večer
   if (view) return;
   if (act8?.t === 'land') { c.beginPath(); diamond(c, 0, 0, n + 4); c.fillStyle = '#ffffff40'; c.fill(); c.lineWidth = 4 / z; c.strokeStyle = '#fff'; c.setLineDash([14 / z, 10 / z]); c.stroke(); c.setLineDash([]); }
-  if (!act8 || act8.t === 'sow') {
+  if (quiet8(act8)) {
     if (z >= .45) for (const [x, y, i] of times) { // nad polem zbývající čas a proužek, u ostatních jen proužek
       const k = 1 / Math.max(.75, z), field = i.k === 'field' && z >= .55, bw = field ? 56 : 30, bh = field ? 21 : 7, p = ripe(i);
       c.save(); c.translate(x, y); c.scale(k, k); c.fillStyle = '#ffffffeb'; c.beginPath(); c.roundRect(-bw / 2, -bh / 2, bw, bh, 4); c.fill();
@@ -352,12 +353,13 @@ function tapMap([x, y], i) {
   if (act8?.t === 'edit') { if (i) pickUp(i); return; }
   if (act8?.t === 'land') return;
   if (act8?.t === 'join') { if (i && roomy(act8.k).includes(i)) { act8.item = i; pop(3); drawFarm(); } return; }
-  if (act8?.t === 'up') { if (i === act8.item) return; act8 = null; drawFarm(); }
+  if (act8?.t === 'up' || act8?.t === 'dig') { if (i === act8.item) return; act8 = null; drawFarm(); }
   const weed = weedAt(x, y); if (weed && !(i && ready(i))) { pullWeed(weed); return; }
   if (i && ready(i)) { gather([i]); return; }
   if (i?.k === 'field' && !i.c) { if (act8?.t === 'sow') sow([i]); else { act8 = { t: 'sow', c: null, first: i }; panel8 = 'crops'; say8(t('sowPick')); drawFarm(); } return; }
   if (panel8) { panel8 = null; if (act8?.t === 'sow' && !act8.c) act8 = null; drawFarm(); }
   if (i?.k === 'house' && !act8) { askHouse(i); return; }
+  if (i?.c && !act8) { act8 = { t: 'dig', item: i }; tone(420, 0, .07, .06); say8(tellOf(i), i); drawFarm(); return; }
   say8(i ? tellOf(i) : t('farmInfo'), i && jobOf(i) ? i : null); if (i) tone(420, 0, .07, .06);
 }
 function gather(list) {
@@ -370,6 +372,11 @@ function sow(list) {
   if (!n) { say8(t('poor')); tone(240, 0, .12, .08); return; }
   save(); pop(3); buzz(12); if (!things().some(i => i.k === 'field' && !i.c)) act8 = null;
   const i = list.find(o => o.c === c); say8(tellOf(i), i); drawFarm();
+}
+function digUp() { // zruší rozdělanou úrodu, vrátí osivo a hned nabídne, co zasít místo ní
+  const i = act8.item; if (ready(i)) { act8 = null; gather([i]); return; }
+  const n = CROPS[i.c].cost; S.coins += n; delete i.c; delete i.at; save(); tone(300, 0, .09, .12, 1.8); buzz(12); fly8(i, '+' + n);
+  act8 = { t: 'sow', c: null, first: i }; panel8 = 'crops'; say8(t('sowPick')); drawFarm();
 }
 function pickUp(i) { act8 = { t: 'place', k: i.k, x: i.x, y: i.y, r: i.r || 0, n: i.n, lv: i.lv, item: i }; pop(2); say8(titleOf(i)); drawFarm(); }
 function startPlace(k, from) { // nová věc se objeví na volném místě co nejblíž středu obrazovky; from = klíč ve skladu
@@ -456,7 +463,7 @@ async function shareFarm() { // celá farma jako obrázek
 }
 function farmBack8() { // zpět nejdřív zavře rozdělanou práci
   if (!act8 && !panel8) return false;
-  act8 = act8?.item ? { t: 'edit' } : null; panel8 = null; say8(t(act8 ? 'editTip' : 'farmInfo')); drawFarm(); return true;
+  act8 = act8?.t === 'place' && act8.item ? { t: 'edit' } : null; panel8 = null; say8(t(act8 ? 'editTip' : 'farmInfo')); drawFarm(); return true;
 }
 function fly8(i, text) {
   if (calm.matches) return; const cv = $('farmMap'), w = wideOf(i), p = mapAt(i.x, i.y), f = div('fly'); f.innerHTML = `${Art.icons.coin}<b>${text}</b>`;
@@ -480,6 +487,7 @@ function drawBar8() {
   const spin = () => { if (THINGS[act8.k].turn) add('', t('turnIt'), '', turn8, false, 'turn'); };
   if (act8?.t === 'land') { add('', t('finish'), '', back, false, 'close'); add('main', t('landBuy'), priceTag(landPrice()), buyLand, S.coins < landPrice(), 'land'); }
   else if (act8?.t === 'join') { add('', t('finish'), '', back, false, 'close'); add('', t('newPen'), '', () => startPlace(act8.k, act8.from), false, 'fence'); add('main', t('joinIt'), act8.from ? '' : priceTag(priceOf(act8.k)), joinPen, !canMore(act8.k, act8.from), 'check'); }
+  else if (act8?.t === 'dig') { add('', t('finish'), '', back, false, 'close'); add('main', t('digUp'), priceTag('+' + CROPS[act8.item.c].cost), digUp, false, 'sprout'); }
   else if (act8?.t === 'up') { const cost = HOUSES[(act8.item.lv || 0) + 1].price; add('', t('finish'), '', back, false, 'close'); add('main', t('landBuy'), priceTag(cost), growHouse, S.coins < cost, 'up'); }
   else if (act8?.t === 'place' && act8.item) { add('', t('sellIt'), priceTag('+' + refund(act8.item)), sellPicked, false, 'trash'); add('', t('toStore'), '', storePicked, false, 'crate'); spin(); add('main', t('putDown'), '', putDown, !fits(act8, act8.x, act8.y, act8.item), 'check'); }
   else if (act8?.t === 'place') { add('', t('finish'), '', back, false, 'close'); if (!act8.from) add('', t('toStore'), '', storeNew, !canMore(act8.k), 'crate'); spin(); add('main', t('placeIt'), act8.from ? '' : priceTag(priceOf(act8.k)), putDown, !canMore(act8.k, act8.from) || !fits(act8, act8.x, act8.y), 'check'); }
@@ -524,5 +532,5 @@ function initFarm() {
   $('farmBtn').onclick = openFarm; $('farmBack').innerHTML = Art.icons.home; $('farmBack').onclick = () => home();
   $('farmLand').innerHTML = Art.icons.land + '<span></span>'; $('farmLand').onclick = askLand; $('farmShare').innerHTML = Art.icons.share + '<span></span>'; $('farmShare').onclick = shareFarm;
   $('farmIn').onclick = () => zoomAt(1.3); $('farmOut').onclick = () => zoomAt(1 / 1.3); initMap(); addEventListener('resize', () => { dirty8 = true; });
-  let goods = -1; setInterval(() => { if (document.hidden) return; if (!$('farm').hidden) { dirty8 = true; growWeeds(); drawTip8(); const n = allGoods(); if (n !== goods && !act8) { goods = n; drawBar8(); } } else if (!$('home').hidden) drawFarmBtn(); }, 1000);
+  let goods = -1; setInterval(() => { if (document.hidden) return; if (!$('farm').hidden) { dirty8 = true; growWeeds(); drawTip8(); const n = allGoods(); if (act8?.t === 'dig' && ready(act8.item)) { act8 = null; drawFarm(); } if (n !== goods && !act8) { goods = n; drawBar8(); } } else if (!$('home').hidden) drawFarmBtn(); }, 1000);
 }
