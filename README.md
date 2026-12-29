@@ -16,9 +16,9 @@ Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na o
 
 ## Proč si zahrát
 
-- **Hned hraješ.** Bez registrace, bez reklam, bez nákupů ve hře. Funguje i v letadle a v metru.
+- **Hned hraješ.** Bez registrace, bez reklam, bez nákupů za peníze. Funguje i v letadle a v metru.
 - **Vždycky to jde vyřešit.** Každý level má jediné řešení a dojdeš k němu logikou. Když se zasekneš, chyba není ve hře.
-- **Na pět minut i na celý večer.** Od malých polí 4×4 až po obry 12×18.
+- **Na pět minut i na celý večer.** Od malých polí 4×4 až po obry 13×20.
 - **Každý den nové pole.** Kolik dní v řadě vydržíš?
 - **Je co sbírat.** Poháry, diamanty, medaile a síň slávy, která na začátku zeje prázdnotou.
 
@@ -30,6 +30,9 @@ Pravidla pochopíš za deset vteřin, přestat bude těžší. Rozděl pole na o
 - **Kapitoly po 25 levelech** s vlastní barvou a velkým polem na konci
 - **Dnešní pole** s kalendářem, zmeškané dny jdou dohrát
 - **Náhodné pole** podle zvolené velikosti
+- **Dá se i prohrát:** tahy i čas mají svůj limit; na lehkou obtížnost a s vypnutou časomírou jen tahy
+- **Mince a obchod:** za body a dnešní pole dostáváš mince, za ně nápovědy, tahy a čas navíc nebo přeskočení levelu
+- **Barevná pole a hudba**, která se skládá sama a u každého levelu je jiná
 - **Nápovědy se šetří:** přibývají časem a za každý třetí nový level, na jeden level jdou použít nejvýš tři
 - **Sdílení** výsledků a pohárů obrázkem, řešení na něm není vidět
 - Tmavý vzhled, hra bez časomíry, vibrace a záloha postupu do souboru
@@ -106,6 +109,8 @@ Aplikace se při startu podívá na GitHub, jestli nevyšla novější verze, a 
 | `snakes.js` | generátor a řešitel levelů s hady |
 | `dots.js` | generátor levelů s tečkami |
 | `extras.js` | kapitoly, síň slávy, odznaky, kalendář, sdílení, vzhled, záloha |
+| `shop.js` | limit tahů a času, prohra, mince, obchod, přeskočení levelu, barvy polí |
+| `music.js` | hudba při hraní |
 | `cups.js` | kresby pohárů a medailí |
 | `intro.js` | úvodní animace a její zvuk |
 | `i18n.js` | texty; nový jazyk vznikne zkopírováním bloku `en` a překladem |

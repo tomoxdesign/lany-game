@@ -1,7 +1,7 @@
 /* Testovací panel pro autora. Zapíná se kódem v nastavení; tady je jen jeho otisk, ne kód samotný. */
 'use strict';
 (function () {
-  const PRINT = 'c42771a7f21e2970199314ea8b8d5658e78dc3779f1431e3ad4ca351999ffe5c';
+  const PRINT = '78595897a88a733d31eefe4a34a7837002c5142dae236fcde21180920a0737e8';
   const BACKUP = KEY + '-zaloha'; // postup z doby před zapnutím panelu
   const MAX = MAX_LEVEL;
   const fab = $('fab'), dlg = $('admin'), body = $('adminBody');
@@ -145,12 +145,15 @@
       stepper('V zásobě', S.tips, 0, 999, v => { refill(); S.tips = v; save(); showTips(); }),
       row(btn('Bez omezení', () => { S.tipFree = !S.tipFree; save(); showTips(); draw2(); }, S.tipFree ? 'on' : ''), edit('Posunout o hodinu', () => { S.tipAt -= TIP_EVERY; refill(); save(); showTips(); })),
       el('p', 'small', wait),
+      head('Obchod'),
+      stepper('Mince', S.coins, 0, 999999, v => { S.coins = v; save(); drawWallet(); }),
+      stepper('Přeskočení levelu', S.items.skip, 0, 999, v => { S.items.skip = v; save(); showTips(); }),
       head('Oslavy'),
       act('Konec kapitoly', () => party([{ chapter: chapterOf(pick) }], () => {})),
       row(...[false, true].map(dia => act(dia ? 'Diamantový pohár' : 'Nový pohár', () => party([{ cup: Math.max(0, cupCount(dia, S.track) - 1), dia, track: S.track }], () => {})))),
       head('Ostatní'),
       row(btn('Úvodní animace', () => { if (G) persist(); location.reload(); }), act('První spuštění', () => { G = null; S.lang = S.age = null; S.tut = false; save(); location.reload(); })),
-      danger('Vynulovat postup', () => { G = null; Object.assign(S, { levels: {}, stars: {}, times: {}, days: {}, saves: {}, solved: 0, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, special: {}, seen: {}, tips: TIP_START, tipAt: Date.now() }); save(); home(); draw2(); }),
+      danger('Vynulovat postup', () => { G = null; Object.assign(S, { levels: {}, stars: {}, times: {}, days: {}, saves: {}, solved: 0, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, special: {}, seen: {}, tips: TIP_START, tipAt: Date.now(), coins: 30, items: { moves: 1, time: 1, skip: 1 }, from: growFrom({}) }); save(); home(); draw2(); }),
       danger('Vrátit postup před testováním', () => leave(true)),
       btn('Vypnout panel, změny nechat', () => leave(false)));
     dlg.scrollTop = top;

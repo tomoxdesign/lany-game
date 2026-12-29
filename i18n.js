@@ -6,7 +6,7 @@ window.LANGS = {
     dailyDone: 'Dnes hotovo', streak: 'Dní v řadě: {n}', free: 'Náhodné pole', freeSub: 'Vyber si velikost',
     level: 'Level {n}', freeTitle: 'Pole {s}', settings: 'Nastavení', language: 'Jazyk', age: 'Obtížnost',
     sound: 'Zvuk', close: 'Zavřít', home: 'Domů',
-    undo: 'Zpět', hint: 'Nápověda', reset: 'Smazat', next: 'Další level', nextFree: 'Další pole', toMap: 'Na mapu',
+    undo: 'Zpět', hint: 'Nápověda', reset: 'Znovu', jump: 'Přeskočit', next: 'Další level', nextFree: 'Další pole', toMap: 'Na mapu',
     credit: 'Hru vytvořil', version: 'Verze {v}',
     totals: 'Body: {n}, korunky: {c}, nápovědy: {h}', startWord: 'Start!', goalWord: 'cíl {t}',
     ageQ: 'Jakou chceš obtížnost?', ageWhy: 'Kdykoliv ji změníš v nastavení. Každá má vlastní levely.',
@@ -47,7 +47,11 @@ window.LANGS = {
     install: 'Instalovat jako aplikaci',
     installIos: ['Otevři v prohlížeči nabídku Sdílet.', 'Vyber Přidat na plochu a potvrď.', 'Aplikace začíná s prázdným postupem. Chceš-li pokračovat, ulož si v nastavení zálohu a v aplikaci ji načti.'],
     installMenu: ['Otevři nabídku prohlížeče.', 'Vyber Instalovat nebo Přidat na plochu a potvrď.'],
-    board: 'Herní plocha. Šipky posouvají kurzor, mezerník začne a dokončí pole, Delete pole smaže.'
+    board: 'Herní plocha. Šipky posouvají kurzor, mezerník začne a dokončí pole, Delete pole smaže.',
+    moves: 'Tahy: {n}', limitInfo: 'Nahoře vidíš, kolik tahů ti zbývá. Zpět ani mazání je nevrací.', resetSure: 'Klepni znovu a začneš level od začátku.', jumpSure: 'Klepni znovu a level přeskočíš. Vrátit se můžeš kdykoliv.',
+    lostMoves: 'Došly ti tahy', lostTime: 'Čas vypršel', lostText: 'Hotovo máš {n} %.', retry: 'Zkusit znovu', addMoves: 'Přidat tahy: +{n}', addTime: 'Přidat čas: +{n} s', skipLevel: 'Přeskočit level', skipped: 'přeskočeno', have: 'máš {n}', shop: 'Obchod', coins: 'Mince: {n}', newCoins: 'Mince: +{n}', newSkip: 'Přeskočení levelu: +{n}', music: 'Hudba',
+    shopInfo: 'Mince dostaneš za každý nový bod v levelu a za dnešní pole, u velkých polí pětkrát víc. Přeskočení získáš i za velké pole na plný počet a za každých 7 dní v řadě.',
+    shopItems: { hint: ['Nápověda', 'Doplní jedno pole'], moves: ['Tahy navíc', '+5 tahů, když ti dojdou'], time: ['Čas navíc', '+60 s, když vyprší'], skip: ['Přeskočení', 'Pustí tě do dalšího levelu'] }
   },
   en: {
     _name: 'English',
@@ -55,7 +59,7 @@ window.LANGS = {
     dailyDone: 'Done for today', streak: 'Days in a row: {n}', free: 'Random field', freeSub: 'Pick a size',
     level: 'Level {n}', freeTitle: 'Field {s}', settings: 'Settings', language: 'Language', age: 'Difficulty',
     sound: 'Sound', close: 'Close', home: 'Home',
-    undo: 'Undo', hint: 'Hint', reset: 'Clear', next: 'Next level', nextFree: 'Next field', toMap: 'Back to map',
+    undo: 'Undo', hint: 'Hint', reset: 'Restart', jump: 'Skip', next: 'Next level', nextFree: 'Next field', toMap: 'Back to map',
     credit: 'Game made by', version: 'Version {v}',
     totals: 'Points: {n}, crowns: {c}, hints: {h}', startWord: 'Start!', goalWord: 'goal {t}',
     ageQ: 'Pick a difficulty', ageWhy: 'You can change it any time in settings. Each one has its own levels.',
@@ -96,7 +100,11 @@ window.LANGS = {
     install: 'Install as an app',
     installIos: ['Open the Share menu in your browser.', 'Choose Add to Home Screen and confirm.', 'The app starts with no progress. To carry on where you left off, save a backup in the settings and load it in the app.'],
     installMenu: ['Open the browser menu.', 'Choose Install or Add to Home screen and confirm.'],
-    board: 'Game board. Arrows move the cursor, Space starts and finishes a field, Delete removes it.'
+    board: 'Game board. Arrows move the cursor, Space starts and finishes a field, Delete removes it.',
+    moves: 'Moves: {n}', limitInfo: 'Your remaining moves are at the top. Undo and removing do not give them back.', resetSure: 'Tap again to restart the level.', jumpSure: 'Tap again to skip the level. You can come back any time.',
+    lostMoves: 'Out of moves', lostTime: 'Time’s up', lostText: 'You finished {n}%.', retry: 'Try again', addMoves: 'Add moves: +{n}', addTime: 'Add time: +{n} s', skipLevel: 'Skip level', skipped: 'skipped', have: 'you have {n}', shop: 'Shop', coins: 'Coins: {n}', newCoins: 'Coins: +{n}', newSkip: 'Level skip: +{n}', music: 'Music',
+    shopInfo: 'You get coins for every new point in a level and for the daily field, five times more on big fields. You also earn a skip for a big field with full points and for every 7 days in a row.',
+    shopItems: { hint: ['Hint', 'Fills in one field'], moves: ['Extra moves', '+5 moves when you run out'], time: ['Extra time', '+60 s when time is up'], skip: ['Skip', 'Takes you to the next level'] }
   },
   sk: {
     _name: 'Slovenčina',
@@ -104,7 +112,7 @@ window.LANGS = {
     dailyDone: 'Dnes hotovo', streak: 'Dní v rade: {n}', free: 'Náhodné pole', freeSub: 'Vyber si veľkosť',
     level: 'Level {n}', freeTitle: 'Pole {s}', settings: 'Nastavenia', language: 'Jazyk', age: 'Obťažnosť',
     sound: 'Zvuk', close: 'Zavrieť', home: 'Domov',
-    undo: 'Späť', hint: 'Nápoveda', reset: 'Zmazať', next: 'Ďalší level', nextFree: 'Ďalšie pole', toMap: 'Na mapu',
+    undo: 'Späť', hint: 'Nápoveda', reset: 'Znova', jump: 'Preskočiť', next: 'Ďalší level', nextFree: 'Ďalšie pole', toMap: 'Na mapu',
     credit: 'Hru vytvoril', version: 'Verzia {v}',
     totals: 'Body: {n}, korunky: {c}, nápovedy: {h}', startWord: 'Štart!', goalWord: 'cieľ {t}',
     ageQ: 'Akú chceš obťažnosť?', ageWhy: 'Kedykoľvek ju zmeníš v nastaveniach. Každá má vlastné levely.',
@@ -144,7 +152,11 @@ window.LANGS = {
     install: 'Inštalovať ako aplikáciu',
     installIos: ['Otvor v prehliadači ponuku Zdieľať.', 'Vyber Pridať na plochu a potvrď.', 'Aplikácia začína s prázdnym postupom. Ak chceš pokračovať, ulož si v nastaveniach zálohu a v aplikácii ju načítaj.'],
     installMenu: ['Otvor ponuku prehliadača.', 'Vyber Inštalovať alebo Pridať na plochu a potvrď.'],
-    board: 'Herná plocha. Šípky posúvajú kurzor, medzerník začne a dokončí pole, Delete pole zmaže.'
+    board: 'Herná plocha. Šípky posúvajú kurzor, medzerník začne a dokončí pole, Delete pole zmaže.',
+    moves: 'Ťahy: {n}', limitInfo: 'Hore vidíš, koľko ťahov ti zostáva. Späť ani mazanie ich nevracia.', resetSure: 'Klepni znova a začneš level od začiatku.', jumpSure: 'Klepni znova a level preskočíš. Vrátiť sa môžeš kedykoľvek.',
+    lostMoves: 'Došli ti ťahy', lostTime: 'Čas vypršal', lostText: 'Hotových máš {n} %.', retry: 'Skúsiť znova', addMoves: 'Pridať ťahy: +{n}', addTime: 'Pridať čas: +{n} s', skipLevel: 'Preskočiť level', skipped: 'preskočené', have: 'máš {n}', shop: 'Obchod', coins: 'Mince: {n}', newCoins: 'Mince: +{n}', newSkip: 'Preskočenie levelu: +{n}', music: 'Hudba',
+    shopInfo: 'Mince dostaneš za každý nový bod v leveli a za dnešné pole, pri veľkých poliach päťkrát viac. Preskočenie získaš aj za veľké pole na plný počet a za každých 7 dní v rade.',
+    shopItems: { hint: ['Nápoveda', 'Doplní jedno pole'], moves: ['Ťahy navyše', '+5 ťahov, keď ti dôjdu'], time: ['Čas navyše', '+60 s, keď vyprší'], skip: ['Preskočenie', 'Pustí ťa do ďalšieho levelu'] }
   },
   pl: {
     _name: 'Polski',
@@ -152,7 +164,7 @@ window.LANGS = {
     dailyDone: 'Na dziś gotowe', streak: 'Dni z rzędu: {n}', free: 'Losowe pole', freeSub: 'Wybierz rozmiar',
     level: 'Poziom {n}', freeTitle: 'Pole {s}', settings: 'Ustawienia', language: 'Język', age: 'Trudność',
     sound: 'Dźwięk', close: 'Zamknij', home: 'Start',
-    undo: 'Cofnij', hint: 'Wskazówka', reset: 'Wyczyść', next: 'Następny poziom', nextFree: 'Następne pole', toMap: 'Do mapy',
+    undo: 'Cofnij', hint: 'Wskazówka', reset: 'Od nowa', jump: 'Pomiń', next: 'Następny poziom', nextFree: 'Następne pole', toMap: 'Do mapy',
     credit: 'Autor gry', version: 'Wersja {v}',
     totals: 'Punkty: {n}, korony: {c}, wskazówki: {h}', startWord: 'Start!', goalWord: 'cel {t}',
     ageQ: 'Jaki poziom trudności?', ageWhy: 'Możesz go zmienić w ustawieniach. Każdy ma własne poziomy.',
@@ -192,7 +204,11 @@ window.LANGS = {
     install: 'Zainstaluj jako aplikację',
     installIos: ['Otwórz w przeglądarce menu Udostępnij.', 'Wybierz Do ekranu początkowego i potwierdź.', 'Aplikacja zaczyna bez postępów. Aby kontynuować, zapisz kopię w ustawieniach i wczytaj ją w aplikacji.'],
     installMenu: ['Otwórz menu przeglądarki.', 'Wybierz Zainstaluj lub Dodaj do ekranu głównego i potwierdź.'],
-    board: 'Plansza. Strzałki przesuwają kursor, spacja zaczyna i kończy pole, Delete usuwa pole.'
+    board: 'Plansza. Strzałki przesuwają kursor, spacja zaczyna i kończy pole, Delete usuwa pole.',
+    moves: 'Ruchy: {n}', limitInfo: 'U góry widzisz, ile ruchów zostało. Cofanie i usuwanie ich nie zwraca.', resetSure: 'Dotknij ponownie, aby zacząć poziom od nowa.', jumpSure: 'Dotknij ponownie, aby pominąć poziom. Możesz wrócić w każdej chwili.',
+    lostMoves: 'Koniec ruchów', lostTime: 'Czas minął', lostText: 'Ukończono {n}%.', retry: 'Spróbuj ponownie', addMoves: 'Dodaj ruchy: +{n}', addTime: 'Dodaj czas: +{n} s', skipLevel: 'Pomiń poziom', skipped: 'pominięty', have: 'masz {n}', shop: 'Sklep', coins: 'Monety: {n}', newCoins: 'Monety: +{n}', newSkip: 'Pominięcie poziomu: +{n}', music: 'Muzyka',
+    shopInfo: 'Monety dostajesz za każdy nowy punkt w poziomie i za pole dnia, przy dużych polach pięć razy więcej. Pominięcie zdobędziesz też za duże pole z kompletem punktów i za każde 7 dni z rzędu.',
+    shopItems: { hint: ['Wskazówka', 'Uzupełnia jedno pole'], moves: ['Dodatkowe ruchy', '+5 ruchów, gdy się skończą'], time: ['Dodatkowy czas', '+60 s, gdy czas minie'], skip: ['Pominięcie', 'Przenosi do następnego poziomu'] }
   },
   de: {
     _name: 'Deutsch',
@@ -200,7 +216,7 @@ window.LANGS = {
     dailyDone: 'Heute erledigt', streak: 'Tage in Folge: {n}', free: 'Zufallsfeld', freeSub: 'Wähle die Größe',
     level: 'Level {n}', freeTitle: 'Feld {s}', settings: 'Einstellungen', language: 'Sprache', age: 'Schwierigkeit',
     sound: 'Ton', close: 'Schließen', home: 'Startseite',
-    undo: 'Zurück', hint: 'Tipp', reset: 'Löschen', next: 'Nächstes Level', nextFree: 'Nächstes Feld', toMap: 'Zur Karte',
+    undo: 'Zurück', hint: 'Tipp', reset: 'Neustart', jump: 'Weiter', next: 'Nächstes Level', nextFree: 'Nächstes Feld', toMap: 'Zur Karte',
     credit: 'Spiel von', version: 'Version {v}',
     totals: 'Punkte: {n}, Kronen: {c}, Tipps: {h}', startWord: 'Los!', goalWord: 'Ziel {t}',
     ageQ: 'Wie schwer soll es sein?', ageWhy: 'Das kannst du jederzeit in den Einstellungen ändern. Jede Stufe hat eigene Level.',
@@ -240,7 +256,11 @@ window.LANGS = {
     install: 'Als App installieren',
     installIos: ['Öffne im Browser das Menü Teilen.', 'Wähle Zum Home-Bildschirm und bestätige.', 'Die App beginnt ohne Fortschritt. Zum Weiterspielen speichere in den Einstellungen eine Sicherung und lade sie in der App.'],
     installMenu: ['Öffne das Browsermenü.', 'Wähle Installieren oder Zum Startbildschirm hinzufügen und bestätige.'],
-    board: 'Spielfläche. Pfeiltasten bewegen den Cursor, die Leertaste beginnt und beendet ein Feld, Entf löscht es.'
+    board: 'Spielfläche. Pfeiltasten bewegen den Cursor, die Leertaste beginnt und beendet ein Feld, Entf löscht es.',
+    moves: 'Züge: {n}', limitInfo: 'Oben siehst du deine übrigen Züge. Zurück und Löschen geben keine zurück.', resetSure: 'Tippe noch einmal, um das Level neu zu starten.', jumpSure: 'Tippe noch einmal, um das Level zu überspringen. Du kannst jederzeit zurückkehren.',
+    lostMoves: 'Keine Züge mehr', lostTime: 'Zeit abgelaufen', lostText: 'Du hast {n} % geschafft.', retry: 'Noch einmal', addMoves: 'Mehr Züge: +{n}', addTime: 'Mehr Zeit: +{n} s', skipLevel: 'Level überspringen', skipped: 'übersprungen', have: 'du hast {n}', shop: 'Laden', coins: 'Münzen: {n}', newCoins: 'Münzen: +{n}', newSkip: 'Level überspringen: +{n}', music: 'Musik',
+    shopInfo: 'Münzen gibt es für jeden neuen Punkt in einem Level und für das Tagesfeld, bei großen Feldern fünfmal so viele. Einmal Überspringen bekommst du auch für ein großes Feld mit voller Punktzahl und für je 7 Tage in Folge.',
+    shopItems: { hint: ['Tipp', 'Füllt ein Feld aus'], moves: ['Mehr Züge', '+5 Züge, wenn keine übrig sind'], time: ['Mehr Zeit', '+60 s, wenn sie abläuft'], skip: ['Überspringen', 'Bringt dich ins nächste Level'] }
   },
   es: {
     _name: 'Español',
@@ -248,7 +268,7 @@ window.LANGS = {
     dailyDone: 'Hecho por hoy', streak: 'Días seguidos: {n}', free: 'Campo al azar', freeSub: 'Elige el tamaño',
     level: 'Nivel {n}', freeTitle: 'Campo {s}', settings: 'Ajustes', language: 'Idioma', age: 'Dificultad',
     sound: 'Sonido', close: 'Cerrar', home: 'Inicio',
-    undo: 'Deshacer', hint: 'Pista', reset: 'Borrar', next: 'Siguiente nivel', nextFree: 'Siguiente campo', toMap: 'Al mapa',
+    undo: 'Deshacer', hint: 'Pista', reset: 'Reiniciar', jump: 'Saltar', next: 'Siguiente nivel', nextFree: 'Siguiente campo', toMap: 'Al mapa',
     credit: 'Juego creado por', version: 'Versión {v}',
     totals: 'Puntos: {n}, coronas: {c}, pistas: {h}', startWord: '¡Ya!', goalWord: 'meta {t}',
     ageQ: '¿Qué dificultad quieres?', ageWhy: 'Puedes cambiarla en los ajustes. Cada una tiene sus propios niveles.',
@@ -288,7 +308,11 @@ window.LANGS = {
     install: 'Instalar como aplicación',
     installIos: ['Abre el menú Compartir del navegador.', 'Elige Añadir a pantalla de inicio y confirma.', 'La aplicación empieza sin progreso. Para continuar, guarda una copia en los ajustes y cárgala en la aplicación.'],
     installMenu: ['Abre el menú del navegador.', 'Elige Instalar o Añadir a pantalla de inicio y confirma.'],
-    board: 'Tablero. Las flechas mueven el cursor, la barra espaciadora empieza y termina un campo, Supr lo borra.'
+    board: 'Tablero. Las flechas mueven el cursor, la barra espaciadora empieza y termina un campo, Supr lo borra.',
+    moves: 'Jugadas: {n}', limitInfo: 'Arriba ves las jugadas que te quedan. Deshacer y borrar no las devuelven.', resetSure: 'Toca otra vez para reiniciar el nivel.', jumpSure: 'Toca otra vez para saltar el nivel. Puedes volver cuando quieras.',
+    lostMoves: 'Sin jugadas', lostTime: 'Se acabó el tiempo', lostText: 'Has completado el {n} %.', retry: 'Reintentar', addMoves: 'Más jugadas: +{n}', addTime: 'Más tiempo: +{n} s', skipLevel: 'Saltar nivel', skipped: 'saltado', have: 'tienes {n}', shop: 'Tienda', coins: 'Monedas: {n}', newCoins: 'Monedas: +{n}', newSkip: 'Salto de nivel: +{n}', music: 'Música',
+    shopInfo: 'Ganas monedas por cada punto nuevo en un nivel y por el campo del día, cinco veces más en los campos grandes. También consigues un salto por un campo grande con todos los puntos y por cada 7 días seguidos.',
+    shopItems: { hint: ['Pista', 'Completa un campo'], moves: ['Más jugadas', '+5 jugadas cuando se acaben'], time: ['Más tiempo', '+60 s cuando se acabe'], skip: ['Salto', 'Te lleva al siguiente nivel'] }
   },
   fr: {
     _name: 'Français',
@@ -296,7 +320,7 @@ window.LANGS = {
     dailyDone: 'Fini pour aujourd’hui', streak: 'Jours d’affilée : {n}', free: 'Champ au hasard', freeSub: 'Choisis la taille',
     level: 'Niveau {n}', freeTitle: 'Champ {s}', settings: 'Réglages', language: 'Langue', age: 'Difficulté',
     sound: 'Son', close: 'Fermer', home: 'Accueil',
-    undo: 'Annuler', hint: 'Indice', reset: 'Effacer', next: 'Niveau suivant', nextFree: 'Champ suivant', toMap: 'Vers la carte',
+    undo: 'Annuler', hint: 'Indice', reset: 'Recommencer', jump: 'Passer', next: 'Niveau suivant', nextFree: 'Champ suivant', toMap: 'Vers la carte',
     credit: 'Jeu créé par', version: 'Version {v}',
     totals: 'Points : {n}, couronnes : {c}, indices : {h}', startWord: 'Partez !', goalWord: 'objectif {t}',
     ageQ: 'Quelle difficulté veux-tu ?', ageWhy: 'Tu peux la changer dans les réglages. Chacune a ses propres niveaux.',
@@ -336,7 +360,11 @@ window.LANGS = {
     install: 'Installer l’application',
     installIos: ['Ouvre le menu Partager du navigateur.', 'Choisis Sur l’écran d’accueil et confirme.', 'L’application démarre sans progression. Pour continuer, enregistre une sauvegarde dans les réglages et charge-la dans l’application.'],
     installMenu: ['Ouvre le menu du navigateur.', 'Choisis Installer ou Ajouter à l’écran d’accueil et confirme.'],
-    board: 'Grille de jeu. Les flèches déplacent le curseur, Espace commence et termine un champ, Suppr l’efface.'
+    board: 'Grille de jeu. Les flèches déplacent le curseur, Espace commence et termine un champ, Suppr l’efface.',
+    moves: 'Coups : {n}', limitInfo: 'Tes coups restants sont en haut. Annuler ou effacer ne les rend pas.', resetSure: 'Touche encore pour recommencer le niveau.', jumpSure: 'Touche encore pour passer le niveau. Tu peux y revenir quand tu veux.',
+    lostMoves: 'Plus de coups', lostTime: 'Temps écoulé', lostText: 'Tu as terminé {n} %.', retry: 'Réessayer', addMoves: 'Plus de coups : +{n}', addTime: 'Plus de temps : +{n} s', skipLevel: 'Passer le niveau', skipped: 'passé', have: 'tu en as {n}', shop: 'Boutique', coins: 'Pièces : {n}', newCoins: 'Pièces : +{n}', newSkip: 'Saut de niveau : +{n}', music: 'Musique',
+    shopInfo: 'Tu gagnes des pièces pour chaque nouveau point dans un niveau et pour le champ du jour, cinq fois plus sur les grands champs. Tu obtiens aussi un saut pour un grand champ avec tous les points et tous les 7 jours de suite.',
+    shopItems: { hint: ['Indice', 'Remplit un champ'], moves: ['Coups en plus', '+5 coups quand il n’en reste plus'], time: ['Temps en plus', '+60 s quand il est écoulé'], skip: ['Saut', 'T’emmène au niveau suivant'] }
   },
   it: {
     _name: 'Italiano',
@@ -344,7 +372,7 @@ window.LANGS = {
     dailyDone: 'Fatto per oggi', streak: 'Giorni di fila: {n}', free: 'Campo casuale', freeSub: 'Scegli la grandezza',
     level: 'Livello {n}', freeTitle: 'Campo {s}', settings: 'Impostazioni', language: 'Lingua', age: 'Difficoltà',
     sound: 'Suono', close: 'Chiudi', home: 'Home',
-    undo: 'Annulla', hint: 'Aiuto', reset: 'Cancella', next: 'Livello successivo', nextFree: 'Campo successivo', toMap: 'Alla mappa',
+    undo: 'Annulla', hint: 'Aiuto', reset: 'Ricomincia', jump: 'Salta', next: 'Livello successivo', nextFree: 'Campo successivo', toMap: 'Alla mappa',
     credit: 'Gioco creato da', version: 'Versione {v}',
     totals: 'Punti: {n}, corone: {c}, aiuti: {h}', startWord: 'Via!', goalWord: 'obiettivo {t}',
     ageQ: 'Che difficoltà vuoi?', ageWhy: 'Puoi cambiarla nelle impostazioni. Ognuna ha i suoi livelli.',
@@ -384,6 +412,10 @@ window.LANGS = {
     install: 'Installa come app',
     installIos: ['Apri il menu Condividi del browser.', 'Scegli Aggiungi alla schermata Home e conferma.', 'L’app parte senza progressi. Per continuare, salva una copia nelle impostazioni e caricala nell’app.'],
     installMenu: ['Apri il menu del browser.', 'Scegli Installa o Aggiungi a schermata Home e conferma.'],
-    board: 'Griglia di gioco. Le frecce muovono il cursore, la barra spaziatrice inizia e termina un campo, Canc lo cancella.'
+    board: 'Griglia di gioco. Le frecce muovono il cursore, la barra spaziatrice inizia e termina un campo, Canc lo cancella.',
+    moves: 'Mosse: {n}', limitInfo: 'In alto vedi le mosse rimaste. Annullare e cancellare non le restituisce.', resetSure: 'Tocca di nuovo per ricominciare il livello.', jumpSure: 'Tocca di nuovo per saltare il livello. Puoi tornare quando vuoi.',
+    lostMoves: 'Mosse finite', lostTime: 'Tempo scaduto', lostText: 'Hai completato il {n}%.', retry: 'Riprova', addMoves: 'Più mosse: +{n}', addTime: 'Più tempo: +{n} s', skipLevel: 'Salta il livello', skipped: 'saltato', have: 'ne hai {n}', shop: 'Negozio', coins: 'Monete: {n}', newCoins: 'Monete: +{n}', newSkip: 'Salto di livello: +{n}', music: 'Musica',
+    shopInfo: 'Ricevi monete per ogni nuovo punto in un livello e per il campo del giorno, cinque volte tante nei campi grandi. Ottieni un salto anche per un campo grande con tutti i punti e ogni 7 giorni di fila.',
+    shopItems: { hint: ['Aiuto', 'Completa un campo'], moves: ['Mosse extra', '+5 mosse quando finiscono'], time: ['Tempo extra', '+60 s quando scade'], skip: ['Salto', 'Ti porta al livello successivo'] }
   }
 };

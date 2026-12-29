@@ -1,16 +1,20 @@
 /* Lány – hra od tomoxdesign, https://github.com/tomoxdesign */
 'use strict';
-const VERSION = '1.8.0'; // číslo verze, ukazuje se na mapě a v nastavení
+const VERSION = '1.9.0'; // číslo verze, ukazuje se na mapě a v nastavení
 const $ = id => document.getElementById(id);
 const KEY = 'lany-v1';
-const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false, track: 'main', seen: {}, special: {} }, (() => {
+const S = Object.assign({ lang: null, age: null, tut: false, levels: {}, stars: {}, times: {}, solved: 0, sound: true, days: {}, saves: {}, late: {}, stat: {}, badges: {}, cupSeen: 0, cupDays: {}, wonSeen: 0, wonDays: {}, vibro: true, theme: 'auto', calm: false, track: 'main', seen: {}, special: {}, coins: 30, items: {} }, (() => {
   try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
 })());
 if (S.level) { S.levels.adult = S.level; delete S.level; } // postup z první verze
 if (!LANGS[S.lang]) S.lang = null;
+if (S.music === undefined) S.music = S.sound; // kdo má vypnutý zvuk, nedostane ani hudbu
+S.items = { moves: 1, time: 1, skip: 1, ...S.items }; // každý začíná s jedním kusem
 /* Rozehraná pole mají vlastní malý záznam, aby se při každém tahu nezapisoval celý postup. */
 const PLAY = KEY + '-hra', MAX_LEVEL = 9999;
 try { const p = JSON.parse(localStorage.getItem(PLAY)); if (p && typeof p === 'object') S.saves = p; } catch {}
+/* Od kterého levelu mají Lány větší pole. Levely odehrané před verzí 1.9 zůstávají stejné, aby jejich časy platily. */
+S.from ||= growFrom(S.levels, S.saves.path && (S.saves.path.placed || []).length ? S.age : null);
 const savePlay = () => { try { localStorage.setItem(PLAY, JSON.stringify(S.saves)); } catch {} };
 const save = () => { savePlay(); try { localStorage.setItem(KEY, JSON.stringify({ ...S, saves: {} })); } catch {} };
 const pad = n => String(n).padStart(2, '0');
@@ -39,7 +43,7 @@ const tipWait = () => Math.max(1, Math.ceil((S.tipAt + TIP_EVERY - Date.now()) /
 const usable = () => S.tipFree ? Infinity : Math.min(S.tips, fillsLeft());
 function showTips() {
   refill();
-  if (G) $('hint').lastChild.textContent = t('hint') + ' (' + (S.tipFree ? '∞' : usable()) + ')';
+  if (G) { $('hint').lastChild.textContent = S.tipFree ? '∞' : usable(); $('jump').lastChild.textContent = S.items.skip; }
   const e = $('tipSum'); if (e) e.textContent = S.tips;
 }
 const goalOf = g => Math.round((g.rects.length * 3 + g.W * g.H * .5) * ({ snake: 1.6, hidden: 1.3, dots: 1.3 }[g.track] || 1) / 5) * 5; // cílový čas na 3 body
@@ -73,8 +77,8 @@ function texts() {
   document.querySelectorAll('.version').forEach(e => { e.textContent = t('version', { v: VERSION }); });
   document.querySelectorAll('[data-l]').forEach(e => e.setAttribute('aria-label', t(e.dataset.l)));
   $('board').setAttribute('aria-label', t('board'));
-  const lab = (id, ic) => { $(id).innerHTML = Art.icons[ic] + `<span>${t(id)}</span>`; };
-  lab('undo', 'undo'); lab('hint', 'bulb'); lab('reset', 'trash');
+  const lab = (id, ic) => { $(id).innerHTML = Art.icons[ic] + `<span>${t(id)}</span><em></em>`; };
+  lab('undo', 'undo'); lab('hint', 'bulb'); lab('reset', 'again'); lab('jump', 'skip'); showTips();
   extraTexts();
   $('agePick').replaceChildren(...AGES.map(a =>
     button('ageb', `${Art.ages[a]}<span><b>${t(a)}</b><small>${t(a + 'S')}</small></span>`, () => { setAge(a); texts(); tutorial(); })));
@@ -103,9 +107,9 @@ function streak() {
   return n;
 }
 const FREE = { kids: [[4, 4, 4], [5, 5, 6], [5, 6, 6], [6, 7, 8]], teen: [[5, 5, 6], [6, 7, 8], [7, 8, 10], [8, 10, 12]], adult: [[5, 5, 6], [6, 7, 9], [7, 9, 10], [8, 10, 12], [10, 13, 16], [12, 18, 28]] };
-const DAILY = { kids: [5, 6, 6], teen: [7, 8, 10], adult: [8, 10, 14] };
+const DAILY = { kids: [5, 7, 6], teen: [8, 10, 12], adult: [10, 12, 18] };
 const tag = a => a === 'adult' ? '' : a + '-';
-const pathSeed = (n, a = age()) => Engine.hash('lany-' + (isBoss(n) ? 'velke-' : '') + (S.track === 'main' ? '' : S.track + '-') + tag(a) + n);
+const pathSeed = (n, a = age()) => Engine.hash('lany-' + (grown(n, a) ? 'xl-' : '') + (isBoss(n) ? 'velke-' : '') + (S.track === 'main' ? '' : S.track + '-') + tag(a) + n);
 const starRow = n => [1, 2, 3].map(i => Art.icons.star.replace('<svg', '<svg' + (i > n ? ' class="off"' : ''))).join('');
 const narrow = matchMedia('(max-width:480px)'); // na mobilu je mapa drobnější
 narrow.addEventListener('change', () => { if (!$('home').hidden) home(); });
@@ -138,12 +142,12 @@ function chapterEl(c) {
   for (let i = 0; i < CH && base + i < MAX_LEVEL; i++) {
     const l = base + i + 1, boss = i === CH - 1, row = Math.floor(i / cols), pos = i % cols, back = row % 2, b = document.createElement('button');
     if (stars[l] === 3) got++;
-    const sp = specOf(l), dims = sp.W + '×' + sp.H, time = best[l] !== undefined && age() !== 'kids' && l < n ? clock(best[l]) : '';
-    b.className = 'node ' + (l === n ? 'cur' : l < n ? 'done' : 'locked') + (boss ? ' boss' : l === MAX_LEVEL ? '' : pos === cols - 1 ? ' down' : back ? ' left' : ' right');
+    const sp = specOf(l), dims = sp.W + '×' + sp.H, time = best[l] !== undefined && age() !== 'kids' && l < n ? clock(best[l]) : '', skipped = l < n && !starsOf(l);
+    b.className = 'node ' + (l === n ? 'cur' : l < n ? 'done' : 'locked') + (skipped ? ' skipped' : '') + (boss ? ' boss' : l === MAX_LEVEL ? '' : pos === cols - 1 ? ' down' : back ? ' left' : ' right');
     b.style.gridArea = `${2 + row}/${boss ? '1/auto/-1' : back ? cols - pos : pos + 1}`;
-    b.innerHTML = `<b>${l}</b><small>${boss ? t('bossWord') + ', ' : ''}${time || dims}</small>` + (l < n ? `<i>${starRow(starsOf(l))}</i>` : '') + (l < n && starsOf(l) === 3 ? Art.icons.crown : boss ? Art.icons.flag : '');
+    b.innerHTML = `<b>${l}</b><small>${boss ? t('bossWord') + ', ' : ''}${dims}${time ? ' · ' + time : ''}</small>` + (l < n ? `<i>${starRow(starsOf(l))}</i>` : '') + (l < n && starsOf(l) === 3 ? Art.icons.crown : skipped ? Art.icons.skip.replace('<svg', '<svg class="flag"') : boss ? Art.icons.flag : '');
     b.disabled = l > n; b.onclick = () => startPath(l);
-    b.setAttribute('aria-label', [levelTitle(l), dims, time, l < n ? starsOf(l) + '/3' : ''].filter(Boolean).join(', '));
+    b.setAttribute('aria-label', [levelTitle(l), dims, time, skipped ? t('skipped') : l < n ? starsOf(l) + '/3' : ''].filter(Boolean).join(', '));
     wrap.append(b);
   }
   head.innerHTML = `<i></i><b>${c}. ${chapterName(c)}</b><span>${Art.icons.crown}${got}/${Math.min(CH, MAX_LEVEL - base)}</span>`;
@@ -160,7 +164,7 @@ function home() {
   const marks = Object.values(S.stars[pk()] || {}), sum = marks.reduce((a, b) => a + b, 0), crowns = marks.filter(m => m === 3).length;
   $('starSum').innerHTML = `${Art.icons.star}<span>${sum}</span>${Art.icons.crown}<span>${crowns}</span>${Art.icons.bulb.replace('<svg', '<svg class="tip"')}<span id="tipSum"></span>`; showTips();
   $('starSum').setAttribute('role', 'img'); $('starSum').setAttribute('aria-label', t('totals', { n: sum, c: crowns, h: S.tips }));
-  drawMap(n);
+  drawMap(n); drawWallet();
   const cups = cupTotal(); tint(); drawTracks();
   $('cupBtn').innerHTML = `${Art.icons.cup}<span><b>${cups}</b><i class="prog"><i style="width:${doneCount(S.track) % Cups.each / Cups.each * 100}%"></i></i></span>`;
   $('cupBtn').setAttribute('aria-label', t('room') + ': ' + cups);
@@ -168,7 +172,7 @@ function home() {
 const startPath = (n = level()) => n > MAX_LEVEL ? home() : start(n === level() ? 'path' : 'replay', specOf(n), pathSeed(n), n);
 function startDaily(day = dayKey(new Date())) {
   const [W, H, max] = DAILY[age()];
-  start('daily', { W, H, max }, Engine.hash('den-' + tag(age()) + day), day);
+  start('daily', { W, H, max }, Engine.hash('den2-' + tag(age()) + day), day);
 }
 const startFree = spec => start('free', spec, rand());
 
@@ -177,17 +181,26 @@ function start(mode, spec, seed, ref, puzzle) {
   hideResult(); if (G) persist();
   const track = mode === 'daily' ? 'main' : S.track, p = puzzle || makePuzzle(track, seed, spec);
   const slot = mode === 'daily' && ref !== dayKey(new Date()) ? 'late' : mode === 'path' ? pathSlot() : mode, sv = S.saves[slot], old = sv && sv.seed === seed && !puzzle;
-  G = { mode, slot, track, calm: S.calm || !!(old && sv.calm), spec, seed, ref, ...p, placed: old ? sv.placed : [], sec: old ? sv.sec : 0, hints: old ? sv.hints : 0, history: [], won: false, step: 0, go: false };
+  G = { mode, slot, track, calm: S.calm || !!(old && sv.calm), spec, seed, ref, ...p, placed: old ? sv.placed : [], sec: old ? sv.sec : 0, hints: old ? sv.hints : 0, used: old ? sv.used ?? sv.placed.length : 0, moreMoves: old && sv.moreMoves || 0, moreTime: old && sv.moreTime || 0, lost: '', history: [], won: false, step: 0, go: false };
+  if (old && sv.used === undefined) G.sec = Math.min(G.sec, goalOf(G) * 2); // rozehráno ještě bez limitu
+  G.colors = paintClues(G);
   drag = null; cursor = null; pendingHint = -1; pid = null;
-  tint(mode === 'path' || mode === 'replay' ? chapterColor(chapterOf(ref)) : ''); show('game'); titles(); panel(); say('');
+  tint(mode === 'path' || mode === 'replay' ? chapterColor(chapterOf(ref)) : ''); show('game'); titles(); panel(); say(mode === 'tut' || S.seen.limit ? '' : t('limitInfo'));
   build(); $('board').focus({ preventScroll: true });
   if (mode === 'tut') board.classList.add('enter'); else raiseCurtain();
 }
 function titles() {
   $('title').textContent = { path: levelTitle(G.ref), replay: levelTitle(G.ref), daily: G.mode === 'daily' && dailyTitle(G.ref), tut: t('tutTitle'), free: (G.track === 'main' ? '' : t('tracks')[G.track] + ', ') + t('freeTitle', { s: G.W + '×' + G.H }) }[G.mode];
-  $('time').hidden = !timed(); showTime();
+  $('time').hidden = !timed(); $('moves').hidden = G.mode === 'tut'; showTime();
 }
-function showTime() { $('time').textContent = clock(G.sec) + ' / ' + clock(goalOf(G)); }
+/* Čas běží k hranici, do které se drží současný počet bodů; poslední hranice je časový limit. */
+function showTime() {
+  const goal = goalOf(G), limit = timeLimit(G), n = G.sec <= goal ? 3 : G.sec <= goal * 2 ? 2 : 1, left = movesLeft();
+  $('time').innerHTML = `<i>${starRow(n)}</i>${clock(G.sec)} / ${clock([limit, goal * 2, goal][n - 1])}`;
+  $('time').classList.toggle('low', limit - G.sec <= 20);
+  $('moves').innerHTML = Art.icons.moves + left; $('moves').classList.toggle('low', left <= 3);
+  $('moves').setAttribute('aria-label', t('moves', { n: left }));
+}
 const timed = () => age() !== 'kids' && G.mode !== 'tut' && !G.calm;
 
 /* Opona na začátku levelu: vyjede, představí level, Start! a plocha se poskládá. */
@@ -199,7 +212,7 @@ function raiseCurtain() {
   board.classList.add('pre'); c.hidden = false;
   const b = c.children[0], s = c.children[1], timers = [];
   b.textContent = title;
-  s.textContent = G.W + '×' + G.H + (timed() ? ', ' + t('goalWord', { t: clock(goalOf(G)) }) : '');
+  s.textContent = G.W + '×' + G.H + (G.mode === 'tut' ? '' : ', ' + t('moves', { n: movesLeft() })) + (timed() ? ', ' + t('goalWord', { t: clock(goalOf(G)) }) : '');
   const end = () => {
     timers.forEach(clearTimeout); c.getAnimations().forEach(a => a.cancel()); c.hidden = true; curtainRun = null;
     if (board.classList.replace('pre', 'enter')) return;
@@ -219,13 +232,16 @@ function raiseCurtain() {
   curtainRun = end;
 }
 function panel() {
+  $('jump').hidden = G.mode !== 'path';
   $('tools').hidden = G.won || G.mode === 'tut'; $('skip').hidden = G.won || G.mode !== 'tut'; $('winbar').hidden = !G.won;
 }
 function persist() {
-  if (!G || G.won || G.mode === 'tut') return;
-  S.saves[G.slot] = { calm: G.calm, seed: G.seed, placed: G.placed, sec: G.sec, hints: G.hints }; savePlay();
+  if (!G || G.won || G.lost || G.mode === 'tut') return;
+  S.saves[G.slot] = { calm: G.calm, seed: G.seed, placed: G.placed, sec: G.sec, hints: G.hints, used: G.used, moreMoves: G.moreMoves, moreTime: G.moreTime }; savePlay();
 }
-const say = s => { $('msg').textContent = s; };
+let sure = ''; // tlačítko, které čeká na druhé klepnutí
+const say = s => { $('msg').textContent = s; sure = ''; };
+function ask(id, text, fn) { if (sure === id) { say(''); fn(); } else { say(text); sure = id; } }
 const area = (el, r) => { el.style.gridArea = `${r.y + 1}/${r.x + 1}/${r.y + r.h + 1}/${r.x + r.w + 1}`; return el; };
 const div = c => { const e = document.createElement('div'); e.className = c; return e; };
 // pole je buď obdélník { x, y, w, h }, nebo had či čára mezi tečkami { p: [políčka po řadě] }
@@ -265,6 +281,7 @@ function build() {
     board.className = 'dotted';
     clueEls = G.rects.map((r, i) => r.p.map(k => { const x = k % G.W, y = Math.floor(k / G.W), e = area(div('clue dot'), { x, y, w: 1, h: 1 }); e.style.cssText += `;--d:${x + y + 2};--k:${DOT_COLORS[i]}`; board.append(e); return e; }));
   } else G.rects.forEach(r => { const c = area(div('clue'), { x: r.cx, y: r.cy, w: 1, h: 1 }); c.style.setProperty('--d', r.cx + r.cy + 4); c.textContent = clueText(r); clueEls.push([c]); board.append(c); });
+  if (G.track !== 'dots') G.rects.forEach((r, i) => { const c = cellEls[r.cy * G.W + r.cx]; c.classList.add('seed'); setColor(c, G.colors[i]); });
   fit(); draw();
 }
 function fit() {
@@ -285,14 +302,14 @@ function draw() {
       e.innerHTML = dotSvg(r.p, G.W, G.H); e.dataset.id = idOf(r); e.style.cssText = `--k:${DOT_COLORS[i]};--d:${r.p[0] % G.W + Math.floor(r.p[0] / G.W)}`; board.append(e); return;
     }
     if (old) { if (r.p) old.setAttribute('class', 'field snake ' + (fine(r) ? 'ok' : 'bad')); return; }
-    if (r.p) { const e = div('field snake ' + (fine(r) ? 'ok' : 'bad')); e.innerHTML = snakeSvg(r.p, G.W, G.H); e.dataset.id = idOf(r); e.style.setProperty('--d', r.p[0] % G.W + Math.floor(r.p[0] / G.W)); board.append(e); return; }
+    if (r.p) { const e = div('field snake ' + (fine(r) ? 'ok' : 'bad')); e.innerHTML = snakeSvg(r.p, G.W, G.H); setColor(e, colorOf(r)); e.dataset.id = idOf(r); e.style.setProperty('--d', r.p[0] % G.W + Math.floor(r.p[0] / G.W)); board.append(e); return; }
     const o = owner(r), e = area(div('field ' + (o < 0 ? 'bad' : 'ok')), r);
-    e.dataset.id = idOf(r); e.style.setProperty('--d', r.x + r.y); board.append(e);
+    setColor(e, colorOf(r)); e.dataset.id = idOf(r); e.style.setProperty('--d', r.x + r.y); board.append(e);
   });
   clueEls.forEach((l, i) => { const on = G.placed.some(r => owner(r) === i && fine(r)); l.forEach(e => { e.classList.toggle('look', i === pendingHint); e.classList.toggle('on', on); }); });
   cellEls.forEach((e, i) => e.classList.toggle('cur', !!cursor && i === cursor.y * G.W + cursor.x));
   showTips();
-  $('undo').disabled = !G.history.length; $('reset').disabled = !G.placed.length;
+  $('undo').disabled = !G.history.length; $('reset').disabled = !G.used && !G.placed.length;
   drawSel();
 }
 const dragRect = () => drag.p ? { p: [...drag.p] } : ({ x: Math.min(drag.ax, drag.bx), y: Math.min(drag.ay, drag.by), w: Math.abs(drag.ax - drag.bx) + 1, h: Math.abs(drag.ay - drag.by) + 1 });
@@ -303,6 +320,7 @@ function drawSel() {
   if (!e) { e = div(''); e.id = 'sel'; e.append(document.createElement('i')); board.append(e); }
   const r = dragRect();
   if (G.track === 'dots') { e.className = 'snake dots' + (owner(r) >= 0 ? ' ok' : ''); e.style.setProperty('--k', DOT_COLORS[colorAt(r.p[0])]); e.innerHTML = dotSvg(r.p, G.W, G.H); return; }
+  setColor(e, colorOf(r));
   if (r.p) {
     const c = r.p[r.p.length - 1]; e.className = 'snake' + (owner(r) >= 0 ? ' ok' : '');
     e.innerHTML = snakeSvg(r.p, G.W, G.H) + `<i style="left:${(c % G.W + .5) * size}px;top:${Math.floor(c / G.W) * size}px">${r.p.length}</i>`; return;
@@ -320,6 +338,8 @@ function trail(x, y) {
     p.push(next);
   }
 }
+/* Tah hráče: ubere z limitu. Mazání, krok zpět a nápověda tahy neberou. */
+function move(next) { G.used++; showTime(); change(next); checkLose(); }
 function change(next) {
   G.history.push(G.placed); G.placed = next; pendingHint = -1; say(''); draw(); persist(); checkWin();
 }
@@ -332,7 +352,8 @@ function commit() {
   if (G.placed.some(p => same(p, r))) { drawSel(); return; }
   if (r.p) { const c = G.rects.find(q => q.cy * G.W + q.cx === r.p[r.p.length - 1]); if (c) r.p.reverse(); } // hlava patří k číslu
   const ok = owner(r) >= 0 && !G.placed.some(p => r.p && !cross(p, r) && p.p.length === r.p.length && clash(r));
-  change([...G.placed.filter(p => !cross(p, r)), r]);
+  move([...G.placed.filter(p => !cross(p, r)), r]);
+  if (G.lost) return;
   if (ok) { pop(sizeOf(r)); if (!G.won) buzz(18); } else { nope(); if (r.p && owner(r) >= 0) say(t('snakeTouch')); }
 }
 /* Každá barva má jednu čáru. Nedokončená zůstane ležet a dá se protáhnout z obou konců. */
@@ -343,7 +364,8 @@ function commitDots(r, moved) {
     return;
   }
   if (old && (idOf(old) === idOf(r) || idOf(old) === idOf({ p: [...r.p].reverse() }))) { drawSel(); return; }
-  change([...rest, r]);
+  move([...rest, r]);
+  if (G.lost) return;
   if (owner(r) >= 0) { pop(r.p.length); if (!G.won) buzz(18); } else tone(330, 0, .08, .08);
 }
 /* Čára je na správné cestě, když nikde neuhnula z řešení. */
@@ -357,7 +379,8 @@ function checkWin() {
   if (!covered()) return;
   const goal = goalOf(G);
   G.stars = !timed() ? (G.hints === 0 ? 3 : G.hints < 3 ? 2 : 1) : G.sec <= goal ? 3 : G.sec <= goal * 2 ? 2 : 1; G.praise = (Math.random() * 4) | 0;
-  delete S.saves[G.slot]; S.solved++; G.gift = 0;
+  delete S.saves[G.slot]; S.solved++; G.gift = 0; S.seen.limit = 1;
+  const before = G.mode === 'path' || G.mode === 'replay' ? starsOf(G.ref) : 0, newDay = G.mode === 'daily' && !(G.ref in S.days) && !(G.slot === 'late' && G.ref in S.late);
   if (G.mode === 'path' || G.mode === 'replay') {
     const m = S.stars[pk()] ||= {}; m[G.ref] = Math.max(m[G.ref] || 0, G.stars);
     if (timed()) {
@@ -367,7 +390,7 @@ function checkWin() {
     if (G.mode === 'path') { S.levels[pk()] = G.ref + 1; G.gift = isBoss(G.ref) ? BOSS_TIPS : G.ref % TIP_LEVELS ? 0 : 1; if (G.gift) { refill(); S.tips += G.gift; } }
   }
   if (G.mode === 'daily' && !(G.ref in S.days)) { if (G.slot === 'daily') S.days[G.ref] = G.sec; else S.late[G.ref] ??= G.sec; }
-  recordWin(); save(); celebrate(); showResult();
+  reward(before, newDay); recordWin(); save(); celebrate(); showResult();
 }
 function winTexts() {
   if (G.mode === 'tut') { $('stars').innerHTML = ''; say(t(TUT[G.track].end)); $('next').textContent = t('tutGo'); return; }
@@ -385,7 +408,7 @@ function winTexts() {
   $('resMap').hidden = G.mode === 'daily';
 }
 let resultTimer;
-function hideResult() { if (curtainRun) curtainRun(); clearTimeout(resultTimer); $('result').close(); }
+function hideResult() { if (curtainRun) curtainRun(); clearTimeout(resultTimer); $('result').close(); $('lose').close(); }
 function showResult() { // až doběhne ztmavnutí plochy
   resultTimer = setTimeout(() => {
     if (!G || !G.won || document.querySelector('dialog[open]')) return;
@@ -463,7 +486,7 @@ function cellAt(e) {
   return { x: lim((e.clientX - b.left) / b.width * G.W, G.W), y: lim((e.clientY - b.top) / b.height * G.H, G.H) };
 }
 board.addEventListener('pointerdown', e => {
-  if (!G || G.won || G.auto || e.button || pid !== null) return;
+  if (!G || G.won || G.lost || G.auto || e.button || pid !== null) return;
   pid = e.pointerId; board.setPointerCapture(pid); cursor = null;
   G.go = true; board.classList.remove('enter');
   const c = cellAt(e); drag = newDrag(c); draw();
@@ -507,7 +530,8 @@ document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.clo
 $('sound').onclick = () => { S.sound = !S.sound; save(); texts(); pop(4); };
 $('back').onclick = () => { S.tut = true; home(); save(); };
 $('undo').onclick = undo; $('hint').onclick = hint; $('skip').onclick = tutDone;
-$('reset').onclick = () => { if (G.placed.length && !G.auto) change([]); };
+$('reset').onclick = () => { if (!G.auto) ask('reset', t('resetSure'), () => { const g = G; G = null; delete S.saves[g.slot]; start(g.mode, g.spec, g.seed, g.ref); }); };
+$('jump').onclick = () => { if (G.auto) return; if (S.items.skip) ask('jump', t('jumpSure'), skipLevel); else openShop(); };
 $('resMap').onclick = home;
 $('resAgain').onclick = () => { if (G.mode === 'path' || G.mode === 'replay') startPath(G.ref);
   else start(G.mode, G.spec, G.seed, G.ref);
@@ -522,11 +546,12 @@ setInterval(() => {
   if (!G || G.won || G.auto || !G.go || !timed() || document.hidden || // čas běží až od prvního tahu
     document.querySelector('dialog[open]')) return;
   G.sec++; showTime(); if (G.sec % 5 === 0) persist();
+  checkLose();
 }, 1000);
 /* Tlačítko Zpět v aplikaci: zavře okno nebo se vrátí na mapu; false = na mapě už není kam. */
 function goBack() {
   const open = [...document.querySelectorAll('dialog[open]')].pop();
-  if (open) { if (open.id === 'result') home(); else open.close(); return true; }
+  if (open) { if (open.id === 'result' || open.id === 'lose') home(); else open.close(); return true; }
   if (!$('game').hidden) { $('back').click(); return true; }
   if (!$('room').hidden) { home(); return true; }
   return false;
@@ -536,7 +561,7 @@ new ResizeObserver(fit).observe($('stage'));
 $('map').addEventListener('scroll', paintMap, { passive: true }); new ResizeObserver(paintMap).observe($('map'));
 
 /* ---------- start ---------- */
-initExtras();
+initExtras(); initShop();
 document.querySelectorAll('.logo').forEach(l => { l.innerHTML = '<i></i>lány'; });
 $('gear').innerHTML = $('gear2').innerHTML = Art.icons.gear; $('back').innerHTML = Art.icons.home;
 $('setLang').onchange = $('langPick').onchange = e => setLang(e.target.value);

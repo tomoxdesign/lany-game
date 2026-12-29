@@ -9,6 +9,8 @@ const chapterOf = n => Math.ceil(n / CH);
 const chapterColor = c => CH_COLORS[(c - 1) % CH_COLORS.length];
 const chapterName = c => t('chapters')[(c - 1) % CH_COLORS.length];
 const BOSS_TIPS = 3; // nápovědy za velké pole
+const growFrom = (levels, a) => Object.fromEntries(['kids', 'teen', 'adult'].map(k => [k, (levels[k] || 1) + (k === a ? 1 : 0)]));
+const grown = (n, a) => S.track === 'main' && n >= S.from[a]; // větší pole od verze 1.9
 function specOf(n, a = age()) {
   if (S.track === 'snake') {
     const q = SNAKE_STEPS[a], f = q.steps.find(e => n <= e[0]), [W, H, max] = f ? f.slice(1) : [...q.loop[n % q.loop.length], q.max];
@@ -18,9 +20,9 @@ function specOf(n, a = age()) {
     const q = DOT_STEPS[a], f = q.steps.find(e => n <= e[0]), [W, H, max] = f ? f.slice(1) : q.loop[n % q.loop.length];
     return isBoss(n) ? { W: W + 1, H: H + 1, max: max + 1 } : { W, H, max };
   }
-  const s = Engine.levelSpec(n, a); if (!isBoss(n)) return s;
+  const big = grown(n, a), s = Engine.levelSpec(n, a, big); if (!isBoss(n)) return s;
   const d = a === 'kids' ? 1 : 2;
-  return { W: Math.min(12, s.W + d), H: Math.min(18, s.H + d), max: s.max + d * 2 };
+  return { W: Math.min(big ? 13 : 12, s.W + d), H: Math.min(big ? 20 : 18, s.H + d), max: s.max + d * 2 };
 }
 const levelTitle = n => S.track === 'main' ? t(isBoss(n) ? 'boss' : 'level', { n }) : t('tracks')[S.track] + ' ' + n;
 const tint = color => document.documentElement.style.setProperty('--amber', color || CH_COLORS[0]);
@@ -110,6 +112,8 @@ function recordWin() {
   if (s.dirty !== today && s.cleanDay !== today) { s.clean = s.cleanDay === yesterday ? st('clean') + 1 : 1; s.cleanDay = today; s.bestClean = Math.max(st('bestClean'), s.clean); }
   s.bestStreak = Math.max(st('bestStreak'), streak());
   if (G.W * G.H >= 130) s.big = 1;
+  if (G.token) G.news.push(['skip', t('newSkip', { n: G.token })]);
+  if (G.coins) G.news.push(['coin', t('newCoins', { n: G.coins })]);
   if (G.gift) G.news.push(['bulb', t('gift', { n: G.gift })]);
   if (G.mode === 'path' && isBoss(G.ref)) G.party.push({ chapter: chapterOf(G.ref) });
   for (const track of TRACKS) for (const [dia, seen, days] of [[false, 'wonSeen', 'wonDays'], [true, 'cupSeen', 'cupDays']]) {
@@ -293,10 +297,13 @@ function cleanSave(d) { // z cizího souboru se převezmou jen známé a správn
   const byAge = (o, fix) => Object.fromEntries(TRACKS.flatMap(k => AGES.map(a => k === 'main' ? a : k + '-' + a)).filter(a => obj(o)[a] !== undefined).map(a => [a, fix(obj(o)[a])]));
   const N = /^[1-9]\d{0,3}$/, day = v => typeof v === 'string' && DAY.test(v) ? v : undefined, sec = v => num(v, 0, 1e7), stat = obj(d.stat);
   const cups = o => ({ cupSeen: num(obj(o).cupSeen, 0, 1e4, 0), cupDays: map(obj(o).cupDays, /^\d{1,4}$/, day), wonSeen: num(obj(o).wonSeen, 0, 1e4, 0), wonDays: map(obj(o).wonDays, /^\d{1,4}$/, day) });
+  const levels = byAge(d.levels, v => num(v, 1, MAX_LEVEL + 1, 1)), old = growFrom(levels);
   return {
+    coins: num(d.coins, 0, 1e6, 30), items: Object.fromEntries(['moves', 'time', 'skip'].map(k => [k, num(obj(d.items)[k], 0, 999, 1)])), music: (d.music ?? d.sound) !== false,
+    from: Object.fromEntries(AGES.map(a => [a, num(obj(d.from)[a], 1, MAX_LEVEL + 2, old[a])])),
     track: TRACKS.includes(d.track) ? d.track : 'main', seen: { hidden: +!!obj(d.seen).hidden, snake: +!!obj(d.seen).snake, dots: +!!obj(d.seen).dots }, special: { hidden: cups(obj(d.special).hidden), snake: cups(obj(d.special).snake), dots: cups(obj(d.special).dots) },
     lang: Object.hasOwn(LANGS, d.lang) ? d.lang : null, age: AGES.includes(d.age) ? d.age : null, tut: !!d.tut,
-    levels: byAge(d.levels, v => num(v, 1, MAX_LEVEL + 1, 1)), stars: byAge(d.stars, o => map(o, N, v => num(v, 1, 3))), times: byAge(d.times, o => map(o, N, sec)),
+    levels, stars: byAge(d.stars, o => map(o, N, v => num(v, 1, 3))), times: byAge(d.times, o => map(o, N, sec)),
     solved: num(d.solved, 0, 1e6, 0), sound: d.sound !== false, vibro: d.vibro !== false, calm: !!d.calm, theme: ['auto', 'light', 'dark'].includes(d.theme) ? d.theme : 'auto',
     days: map(d.days, DAY, sec), late: map(d.late, DAY, sec), saves: {}, tips: num(d.tips, 0, 999, TIP_START), tipAt: num(d.tipAt, 0, Date.now(), Date.now()),
     stat: { ...Object.fromEntries(['time', 'hints', 'nohint', 'crownRun', 'bestCrown', 'clean', 'bestClean', 'bestStreak', 'fast', 'big'].map(k => [k, num(stat[k], 0, 1e9, 0)])), dirty: day(stat.dirty) || null, cleanDay: day(stat.cleanDay) || null },
@@ -331,7 +338,7 @@ function applyTheme() {
 function buzz(p) { if (S.vibro && navigator.vibrate) try { navigator.vibrate(p); } catch {} }
 
 function extraTexts() {
-  const toggles = { sound: [S.sound, 'sound'], vibro: [S.vibro, 'vibro'], timer: [!S.calm, 'timer'] };
+  const toggles = { sound: [S.sound, 'sound'], music: [S.music, 'music'], vibro: [S.vibro, 'vibro'], timer: [!S.calm, 'timer'] };
   for (const id in toggles) { const [on, k] = toggles[id], b = $(id); b.textContent = t(k); b.className = 'btn' + (on ? ' on' : ''); b.setAttribute('aria-pressed', on); }
   $('timer').disabled = age() === 'kids'; if (age() === 'kids') $('timer').className = 'btn';
   $('setTheme').replaceChildren(...['auto', 'light', 'dark'].map(k => button(k === S.theme ? 'on' : '', t(k), () => { S.theme = k; save(); applyTheme(); extraTexts(); })));
@@ -339,6 +346,7 @@ function extraTexts() {
 function initExtras() {
   if (S.stat.time === undefined) S.stat.time = Object.values(S.times).reduce((s, o) => s + Object.values(o).reduce((a, b) => a + b, 0), 0); // u dřívějších hráčů aspoň součet nejlepších časů
   applyTheme(); darkSys.addEventListener('change', applyTheme); checkBadges();
+  $('music').onclick = () => { S.music = !S.music; save(); extraTexts(); };
   $('vibro').onclick = () => { S.vibro = !S.vibro; save(); extraTexts(); buzz(40); };
   $('timer').onclick = () => { S.calm = !S.calm; save(); extraTexts(); if (G && S.calm && !G.won) { G.calm = true; titles(); } }; // zapnutí času platí až od dalšího pole
   $('cupBtn').onclick = () => room(); $('roomBack').innerHTML = Art.icons.home; $('roomBack').onclick = () => home();

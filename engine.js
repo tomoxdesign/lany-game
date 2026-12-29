@@ -160,8 +160,14 @@
     adult: { steps: [[5, 5, 5, 6], [15, 6, 6, 8], [30, 6, 7, 9], [50, 7, 8, 10], [80, 8, 9, 12], [120, 9, 10, 14]],
       loop: [[8, 10], [9, 11], [10, 12], [7, 9], [10, 13], [12, 16], [9, 12], [11, 15], [12, 18]], max: 24 }
   };
-  function levelSpec(n, age) {
-    const t = TRACKS[age || 'adult'], s = t.steps.find(q => n <= q[0]);
+  const BIG = { // větší pole pro hlavní hru
+    kids: { steps: [[6, 4, 5, 5], [20, 5, 6, 6], [50, 6, 7, 8]], loop: [[6, 7], [6, 8], [7, 8], [7, 9]], max: 9 },
+    teen: { steps: [[4, 5, 6, 6], [15, 6, 7, 8], [35, 7, 9, 10], [80, 8, 10, 12]], loop: [[8, 10], [9, 11], [8, 11], [9, 12], [10, 12]], max: 15 },
+    adult: { steps: [[5, 6, 7, 8], [15, 7, 9, 10], [30, 8, 10, 12], [50, 9, 12, 14], [80, 10, 13, 16], [120, 11, 14, 18]],
+      loop: [[10, 13], [11, 15], [12, 16], [9, 12], [12, 18], [11, 14], [12, 17]], max: 24 }
+  };
+  function levelSpec(n, age, big) {
+    const t = (big ? BIG : TRACKS)[age || 'adult'], s = t.steps.find(q => n <= q[0]);
     if (s) return { W: s[1], H: s[2], max: s[3] };
     const c = t.loop[n % t.loop.length];
     return { W: c[0], H: c[1], max: t.max };

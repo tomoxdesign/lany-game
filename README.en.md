@@ -18,9 +18,9 @@ You'll learn the rules in ten seconds. Stopping takes longer. Split the field in
 
 ## Why play
 
-- **Start right away.** No sign-up, no ads, no in-app purchases. Works on a plane and in the subway.
+- **Start right away.** No sign-up, no ads, nothing to buy with real money. Works on a plane and in the subway.
 - **It can always be solved.** Every level has a single solution you can reach by logic. If you're stuck, it's not the game's fault.
-- **Five minutes or a whole evening.** From tiny 4×4 fields to 12×18 giants.
+- **Five minutes or a whole evening.** From tiny 4×4 fields to 13×20 giants.
 - **A new field every day.** How long can you keep the streak going?
 - **Plenty to collect.** Trophies, diamonds, medals and a hall of fame that starts out painfully empty.
 
@@ -32,6 +32,9 @@ You'll learn the rules in ten seconds. Stopping takes longer. Split the field in
 - **Chapters of 25 levels**, each with its own colour and a big field at the end
 - **Daily field** with a calendar, so you can go back to the days you missed
 - **Random field** in the size you choose
+- **You can lose:** moves and time are limited; on easy or with the timer off, only moves are
+- **Coins and a shop:** points and daily fields earn coins, which buy hints, extra moves, extra time and level skips
+- **Colourful fields and music** that composes itself, different for every level
 - **Hints are precious:** you earn them over time and for every third new level, with at most three per level
 - **Share** results and trophies as a picture that never shows the solution
 - Dark mode, play without a timer, vibration and saving your progress to a file

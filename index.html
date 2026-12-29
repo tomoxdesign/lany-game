@@ -27,7 +27,7 @@
 
 <main id="home" class="screen" hidden>
   <div class="bar"><span class="pill" id="starSum"></span><button class="btn round" id="gear" data-l="settings"></button></div>
-  <div class="top"><h1 class="logo" aria-label="Lány"></h1><button class="btn" id="cupBtn"></button></div>
+  <div class="top"><h1 class="logo" aria-label="Lány"></h1><div class="wallet"><button class="btn" id="shopBtn"></button><button class="btn" id="cupBtn"></button></div></div>
   <div class="row three" id="tracks"></div>
   <div id="map"></div>
   <button class="btn main big" id="go"></button>
@@ -40,11 +40,11 @@
 </main>
 
 <main id="game" class="screen" hidden>
-  <div class="bar"><button class="btn round" id="back" data-l="home"></button><div class="pill head"><b id="title"></b><span id="time"></span></div><button class="btn round" id="gear2" data-l="settings"></button></div>
+  <div class="bar"><button class="btn round" id="back" data-l="home"></button><div class="pill head"><b id="title"></b><div class="hud"><span id="moves" role="img"></span><span id="time"></span></div></div><button class="btn round" id="gear2" data-l="settings"></button></div>
   <div id="stage"><div id="frame"><div id="board" tabindex="0" role="application"></div></div></div>
   <div class="bottom">
     <p id="msg" aria-live="polite"></p>
-    <div id="tools"><button class="btn" id="undo"></button><button class="btn" id="hint"></button><button class="btn" id="reset"></button></div>
+    <div id="tools"><button class="btn" id="undo"></button><button class="btn" id="hint"></button><button class="btn" id="reset"></button><button class="btn" id="jump"></button></div>
     <button class="btn" id="skip" data-t="skip"></button>
     <div id="winbar"><div id="stars"></div><button class="btn main big" id="next"></button></div>
   </div>
@@ -60,7 +60,7 @@
 <dialog id="settings"><h2 data-t="settings"></h2>
   <h3 data-t="language"></h3><select class="field-in" id="setLang" data-l="language"></select>
   <h3 data-t="age"></h3><div class="row" id="setAge"></div>
-  <h3 data-t="gameWord"></h3><div class="row three"><button class="btn" id="sound"></button><button class="btn" id="vibro"></button><button class="btn" id="timer"></button></div>
+  <h3 data-t="gameWord"></h3><div class="row pair"><button class="btn" id="sound"></button><button class="btn" id="music"></button><button class="btn" id="vibro"></button><button class="btn" id="timer"></button></div>
   <h3 data-t="look"></h3><div class="row three" id="setTheme"></div>
   <button class="btn on" id="update2" hidden></button>
   <button class="btn" id="install2" data-t="install" hidden></button>
@@ -78,6 +78,9 @@
   <div class="duo"><button class="btn" id="resAgain" data-t="again"></button><button class="btn" id="resMap" data-t="toMap"></button></div>
   <button class="btn" id="resShare" data-t="share"></button>
 </dialog>
+<dialog id="lose" aria-labelledby="loseTitle"><span class="purse" id="loseCoins" role="img"></span><h2 id="loseTitle"></h2><i class="prog"><i id="loseBar"></i></i><p id="loseText"></p>
+  <button class="btn main big" id="loseAgain" data-t="retry"></button><button class="btn on deal" id="loseMore"></button><button class="btn deal" id="loseSkip"></button><button class="btn" id="loseMap" data-t="toMap"></button></dialog>
+<dialog id="shop" aria-labelledby="shopTitle"><div class="ahead"><h2 id="shopTitle" data-t="shop"></h2><span class="purse" id="shopCoins" role="img"></span></div><div id="shopList"></div><p class="small" data-t="shopInfo"></p><button class="btn main" data-close data-t="close"></button></dialog>
 <dialog id="party" aria-labelledby="partyTitle"><div id="partyArt"></div><p id="partyTitle"></p><h2 id="partyName"></h2><p id="partyText"></p><button class="btn main big" id="partyGo"></button></dialog>
 <dialog id="cal" aria-labelledby="calMonth"><div class="calh"><button class="btn round" id="calPrev" data-l="prevMonth">‹</button><h2 id="calMonth"></h2><button class="btn round" id="calNext" data-l="nextMonth">›</button></div><div id="calGrid"></div><p class="small" id="calInfo"></p><button class="btn on" id="calGo"></button><button class="btn main" data-close data-t="close"></button></dialog>
 <dialog id="cupDlg" aria-labelledby="cupTitle"><div id="cupArt"></div><h2 id="cupTitle"></h2><p id="cupText"></p><button class="btn on" id="cupShare" data-t="share"></button><button class="btn" id="cupSet" data-t="shareSet"></button><button class="btn main" data-close data-t="close"></button></dialog>
@@ -89,6 +92,6 @@
 <button id="fab" hidden aria-label="Admin"></button>
 <dialog id="admin" aria-labelledby="adminTitle"><div class="ahead"><h2 id="adminTitle">Admin</h2><button class="btn" data-close data-t="close"></button></div><div id="adminBody"></div></dialog>
 
-<script src="i18n.js"></script><script src="art.js"></script><script src="cups.js"></script><script src="engine.js"></script><script src="snakes.js"></script><script src="dots.js"></script><script src="intro.js"></script><script src="extras.js"></script><script src="game.js"></script><script src="install.js"></script><script src="update.js"></script><script src="admin.js"></script>
+<script src="i18n.js"></script><script src="art.js"></script><script src="cups.js"></script><script src="engine.js"></script><script src="snakes.js"></script><script src="dots.js"></script><script src="intro.js"></script><script src="extras.js"></script><script src="shop.js"></script><script src="music.js"></script><script src="game.js"></script><script src="install.js"></script><script src="update.js"></script><script src="admin.js"></script>
 </body>
 </html>
